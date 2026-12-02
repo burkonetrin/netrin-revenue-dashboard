@@ -9,20 +9,23 @@ import {
   supportsProjectsManualInvoices,
 } from "../utils/financialAccordion";
 import { getWorkflowParentId } from "../services/workflowFranchiseMock";
+import { draftCompetenceRangeFromQuery } from "../utils/financialFilterDrawer.utils";
 import { FinancialAccordionLevel } from "./FinancialAccordionLevel";
 
 export function FinancialAccordionTable({
   gateway,
   query,
+  visualizationResetKey,
   onBackgroundCheckTemplateChange,
 }: {
   gateway: CostManagementGateway;
   query: CostManagementQuery;
+  visualizationResetKey: string;
   onBackgroundCheckTemplateChange?: (
     context: Pick<CostManagementQuery, "selected" | "backgroundCheckTemplateId"> | undefined,
   ) => void;
 }) {
-  const controller = useFinancialAccordion(gateway, query);
+  const controller = useFinancialAccordion(gateway, query, visualizationResetKey);
   const root = controller.state.panels.root;
   const [rootSort, setRootSort] = useState({
     sortBy: query.sortBy,
@@ -56,6 +59,7 @@ export function FinancialAccordionTable({
   }
   if (!root.result) return null;
 
+  const competenceRange = draftCompetenceRangeFromQuery(query);
   const excludeManualInvoices = !supportsProjectsManualInvoices(query.hierarchy);
   const rootResult = excludeManualInvoices
     ? {
@@ -73,6 +77,8 @@ export function FinancialAccordionTable({
       result={rootResult}
       panel={root}
       panels={controller.state.panels}
+      referenceMonth={query.referenceMonth}
+      competenceRange={competenceRange}
       showVariations
       excludeManualInvoices={excludeManualInvoices}
       onSearchChange={controller.setSearch}

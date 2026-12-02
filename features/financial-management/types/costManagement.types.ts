@@ -1,7 +1,13 @@
+import type {
+  InvoiceStatusKey,
+  MockDiscountBreakdownLine,
+  MockFranchiseTotal12Line,
+} from "@/clientesDashboardMockData";
 import type { PaginationInfo } from "@/shared/types/pagination.types";
 
 export const COST_MANAGEMENT_LEVELS = [
   "client",
+  "contract",
   "product",
   "deductible",
   "data_source",
@@ -54,9 +60,52 @@ export interface CostManagementMetrics {
   cacheConsultationsVariationPercent?: string | null;
 }
 
+/** Campos de exibição alinhados à hierarquia da aba Clientes (protótipo). */
+export interface CostManagementRowContext {
+  statusActive?: boolean;
+  cnpj?: string;
+  productsCount?: number;
+  productsLabels?: string[];
+  ltv?: number;
+  reference?: string;
+  vigencia?: string;
+  valor?: number;
+  renovacao?: boolean;
+  imposto?: string;
+  minimo?: number | null;
+  media?: number;
+  total12?: number;
+  faturado?: number;
+  faturaStatus?: InvoiceStatusKey;
+  franchisesExpandable?: boolean;
+  profitCenter?: string;
+  excLabel?: string;
+  product?: string;
+  excedente?: number;
+  excedenteQty?: number;
+  detailsSummary?: string;
+  mrr?: number;
+  billingModelName?: string;
+  billingFixedPrice?: number;
+  billingOveragePerQuery?: number;
+  productSubline?: string;
+  consVal?: number;
+  consUsed?: number;
+  consLim?: number;
+  consMes?: number;
+  consMesVal?: number;
+  totalPeriodo?: number;
+  faturadoReferenceSubline?: string;
+  discountValue?: number;
+  discountSaldoRemanescente?: number;
+  discountBreakdown?: MockDiscountBreakdownLine[];
+  total12FranchiseBreakdown?: MockFranchiseTotal12Line[];
+}
+
 export interface CostManagementRow {
   entity: CostManagementEntityRef;
   metrics: CostManagementMetrics;
+  context?: CostManagementRowContext;
   rowKind?: string;
   workflowSplit?: CostManagementWorkflowSplit;
   isClickable: boolean;
@@ -99,6 +148,14 @@ export interface CostManagementQuery {
   workflowChildDeductibleId?: string;
   profitCenterIds: string[];
   tagIds: string[];
+  appliedDrawerFilters?: {
+    checkboxIds: Record<string, boolean>;
+    statusFilter: { ativo: boolean; inativo: boolean };
+    competenceFrom?: string;
+    competenceTo?: string;
+    renewalHorizonMonths?: string;
+    productClientScope?: "with" | "without";
+  };
   search: string;
   costType?: "reference" | "real";
   sortBy?: string;

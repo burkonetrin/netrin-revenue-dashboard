@@ -1,6 +1,7 @@
 "use client";
 
 const SIZE_CLASSES = {
+  xs: "size-3 text-[8px]",
   sm: "size-3.5 text-[9px]",
   md: "size-4 text-[10px]",
 } as const;
@@ -27,6 +28,7 @@ export function InfoOutlineIcon({ size = "md", className = "" }: InfoOutlineIcon
 interface InfoOutlineButtonProps extends InfoOutlineIconProps {
   "aria-label": string;
   className?: string;
+  iconClassName?: string;
   onClick?: () => void;
 }
 
@@ -34,6 +36,7 @@ interface InfoOutlineButtonProps extends InfoOutlineIconProps {
 export function InfoOutlineButton({
   size = "md",
   className = "",
+  iconClassName = "",
   onClick,
   "aria-label": ariaLabel,
 }: InfoOutlineButtonProps) {
@@ -44,7 +47,7 @@ export function InfoOutlineButton({
       aria-label={ariaLabel}
       onClick={onClick}
     >
-      <InfoOutlineIcon size={size} />
+      <InfoOutlineIcon size={size} className={iconClassName} />
     </button>
   );
 }

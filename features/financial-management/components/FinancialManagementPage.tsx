@@ -15,7 +15,7 @@ import type {
   CostManagementSummary,
 } from "../types/costManagement.types";
 import { createInitialCostManagementQuery } from "../types/costManagement.types";
-import { buildAccordionChildQuery } from "../utils/financialAccordion";
+import { buildAccordionChildQuery, buildFinancialVisualizationResetKey, resetAccordionQuery } from "../utils/financialAccordion";
 export {
   isProjectsManualInvoiceDrillDown,
   supportsProjectsManualInvoices,
@@ -24,6 +24,7 @@ import { FinancialAccordionTable } from "./FinancialAccordionTable";
 import { FinancialFilters } from "./FinancialFilters";
 import { FinancialSummaryCards } from "./FinancialSummaryCards";
 import { HierarchyOrderEditor } from "./HierarchyOrderEditor";
+import { formatFinancialCompetenceSubtitle } from "../utils/financialCompetenceLabel.utils";
 
 export function buildDrillDownQuery(
   query: CostManagementQuery,
@@ -57,16 +58,12 @@ export function FinancialManagementPage({
   const [pendingHierarchy, setPendingHierarchy] = useState<CostManagementHierarchyLevel[]>(
     query.hierarchy,
   );
+  const [visualizationGeneration, setVisualizationGeneration] = useState(0);
   const [summaryState, setSummaryState] = useState<{
     key: string;
     summary: CostManagementSummary;
   } | null>(null);
   const [summaryError, setSummaryError] = useState<Error | null>(null);
-  const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [profitCenterOptions, setProfitCenterOptions] = useState<{ id: string; label: string }[]>(
-    [],
-  );
-  const [tagOptions, setTagOptions] = useState<{ id: string; label: string }[]>([]);
   const summaryQuery = {
     ...query,
     selected: summaryTemplateContext?.selected ?? query.selected,
@@ -97,40 +94,24 @@ export function FinancialManagementPage({
       active = false;
     };
   }, [gateway, summaryKey]);
-  useEffect(() => {
-    let active = true;
-    gateway
-      .getFilterOptions()
-      .then((options) => {
-        if (!active) return options;
-        setProfitCenterOptions(options.profitCenters);
-        setTagOptions(options.tags);
-        setCatalogError(null);
-        return options;
-      })
-      .catch(
-        (cause) =>
-          active &&
-          setCatalogError(
-            cause instanceof Error ? cause.message : "Não foi possível carregar filtros.",
-          ),
-      );
-    return () => {
-      active = false;
-    };
-  }, [gateway]);
   const patchQuery = (patch: Partial<CostManagementQuery>) => {
     setSummaryTemplateContext(undefined);
     setQuery((current) => ({ ...current, ...patch }));
   };
+  const accordionVisualizationKey = buildFinancialVisualizationResetKey(
+    query.hierarchy,
+    visualizationGeneration,
+  );
+
   const generate = () => {
     setSummaryTemplateContext(undefined);
+    const nextHierarchy = [...pendingHierarchy];
+    setVisualizationGeneration((current) => current + 1);
     setQuery((current) => ({
-      ...current,
-      hierarchy: pendingHierarchy,
-      selected: {},
-      search: "",
+      ...resetAccordionQuery(current),
+      hierarchy: nextHierarchy,
     }));
+    setPendingHierarchy(nextHierarchy);
   };
   const costModeSwitch = (
     <Switch
@@ -146,29 +127,32 @@ export function FinancialManagementPage({
 
   return (
     <div className={nucleusPrivatePageShellSpaceY6Class}>
-      <PageTitle icon={<FinancialIcon color="currentColor" />} label="Gestão Financeira" />
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0 w-full text-left">
+          <PageTitle icon={<FinancialIcon color="currentColor" />} label="Gestão Financeira" />
+          <p className="mt-4 text-left text-lg font-medium text-default-600">
+            {formatFinancialCompetenceSubtitle(query.referenceMonth)}
+          </p>
+        </div>
+        <FinancialFilters
+          className="shrink-0"
+          value={query}
+          onChange={patchQuery}
+          onClear={() =>
+            patchQuery({ profitCenterIds: [], tagIds: [], appliedDrawerFilters: undefined })
+          }
+        />
+      </div>
       {summary ? (
         <FinancialSummaryCards summary={summary} headerEndContent={costModeSwitch} />
       ) : (
         <div className="flex justify-end">{costModeSwitch}</div>
       )}
-      <div className="flex flex-wrap items-end gap-6">
-        <HierarchyOrderEditor
-          value={pendingHierarchy}
-          onChange={setPendingHierarchy}
-          onGenerate={generate}
-        />
-        <span className="mb-2 hidden h-7 w-px bg-default-200 xl:block" />
-        <FinancialFilters
-          value={query}
-          onChange={patchQuery}
-          onClear={() => patchQuery({ profitCenterIds: [], tagIds: [] })}
-          profitCenterOptions={profitCenterOptions}
-          tagOptions={tagOptions}
-          catalogError={catalogError}
-          now={now}
-        />
-      </div>
+      <HierarchyOrderEditor
+        value={pendingHierarchy}
+        onChange={setPendingHierarchy}
+        onGenerate={generate}
+      />
       {summaryError ? (
         <section
           role="alert"
@@ -180,6 +164,7 @@ export function FinancialManagementPage({
       <FinancialAccordionTable
         gateway={gateway}
         query={query}
+        visualizationResetKey={accordionVisualizationKey}
         onBackgroundCheckTemplateChange={setSummaryTemplateContext}
       />
     </div>

@@ -6,7 +6,10 @@ import {
   type ChartTooltipState,
 } from "../ChartTooltipPortal";
 import { TOOLTIP_BODY_CLASS } from "@/shared/constants/tooltip.constants";
-import { InfoOutlineButton } from "@/shared/components/InfoOutlineIcon";
+import {
+  InfoOutlineButton,
+  type InfoOutlineIconSize,
+} from "@/shared/components/InfoOutlineIcon";
 
 interface MockHoverTipProps {
   content: ReactNode;
@@ -53,12 +56,24 @@ export function MockHoverTip({
 
 interface MockInfoTooltipProps {
   content: ReactNode;
+  size?: InfoOutlineIconSize;
+  iconClassName?: string;
+  ariaLabel?: string;
 }
 
-export function MockInfoTooltip({ content }: MockInfoTooltipProps) {
+export function MockInfoTooltip({
+  content,
+  size = "md",
+  iconClassName,
+  ariaLabel = "Mais informações",
+}: MockInfoTooltipProps) {
   return (
     <MockHoverTip content={<div className={TOOLTIP_BODY_CLASS}>{content}</div>}>
-      <InfoOutlineButton aria-label="Mais informações" />
+      <InfoOutlineButton
+        aria-label={ariaLabel}
+        size={size}
+        iconClassName={iconClassName}
+      />
     </MockHoverTip>
   );
 }

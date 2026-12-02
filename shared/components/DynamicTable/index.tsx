@@ -26,9 +26,11 @@ export function DynamicTable<T>({
   onSortChange,
   expandable = false,
   expandColumnLabel,
+  expandColumnHeaderEndContent,
   expandButtonLabel = "item",
   expandedContent,
   expandedContentClassName,
+  expandedRowCellClassName,
   isRowExpandable,
   expandedRowKeys: externalExpandedRowKeys,
   onExpandedChange,
@@ -74,10 +76,10 @@ export function DynamicTable<T>({
         id: "__expand__",
         label: expandColumnLabel ?? "",
         align: expandColumnLabel ? ("start" as const) : ("end" as const),
-        width: expandColumnLabel ? 100 : 50,
+        width: expandColumnHeaderEndContent ? 56 : expandColumnLabel ? 100 : 50,
       },
     ];
-  }, [columns, expandable, expandColumnLabel]);
+  }, [columns, expandable, expandColumnHeaderEndContent, expandColumnLabel]);
 
   const handleRowClick = (row: T) => {
     if (expandable && setExpandedRowKeys) {
@@ -102,7 +104,7 @@ export function DynamicTable<T>({
           "bg-gray-50 text-gray-700 font-semibold text-xs first:rounded-s-lg last:rounded-e-lg",
         td:
           classNames?.td ||
-          "text-gray-900 border-b border-gray-200 h-12 text-xs",
+          "text-gray-900 border-b border-gray-200 h-12 text-xs align-top",
       }}
     >
       <TableHeader>
@@ -114,7 +116,16 @@ export function DynamicTable<T>({
             className={column.headerClassName}
             allowsSorting={isMounted ? column.sortable : false}
           >
-            {column.label}
+            {column.id === "__expand__" && expandColumnHeaderEndContent ? (
+              <div className="flex w-full items-center justify-end gap-1">
+                {column.label ? (
+                  <span className="me-auto min-w-0 truncate">{column.label}</span>
+                ) : null}
+                {expandColumnHeaderEndContent}
+              </div>
+            ) : (
+              column.label
+            )}
           </TableColumn>
         ))}
       </TableHeader>
@@ -157,12 +168,12 @@ export function DynamicTable<T>({
                     : expandable;
                   if (column.id === "__expand__") {
                     return (
-                      <TableCell key={String(column.id)}>
+                      <TableCell key={String(column.id)} className="align-top">
                         <div
                           className={
                             expandColumnLabel
-                              ? "flex justify-center"
-                              : "flex justify-end"
+                              ? "flex justify-start pt-0.5"
+                              : "flex justify-end pt-0.5"
                           }
                         >
                           {canExpand ? (
@@ -208,7 +219,7 @@ export function DynamicTable<T>({
                 <TableRow>
                   <TableCell
                     colSpan={displayColumns.length}
-                    className="p-0 bg-gray-50"
+                    className={expandedRowCellClassName ?? "p-0 bg-gray-50"}
                   >
                     <div className={expandedContentClassName ?? "p-4"}>
                       {expandedContent(row)}

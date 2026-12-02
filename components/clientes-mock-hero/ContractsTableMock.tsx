@@ -3,7 +3,7 @@
 import {
   clientHierarchyFranchiseTableHeadCellClass,
   clientHierarchySortableTableHeadCellClass,
-  clientHierarchySublineClassName,
+  clientHierarchyTableDescriptionClassName,
   clientHierarchyTableClassName,
   clientHierarchyTableHeadCellClass,
 } from "@/shared/styles/tableClassNames";
@@ -24,8 +24,7 @@ import {
   type MockFranchise,
 } from "../../clientesDashboardMockData";
 import { parseCompetenceMonthYear } from "../../clientesDashboardMockFormat";
-import { ProductNumbersDailyChart } from "./ProductNumbersDailyChart";
-import { ProductNumbersRowMonthSummary } from "./ProductNumbersRowMonthSummary";
+import { FranchiseProductNumbersMetricsExpand } from "./FranchiseProductNumbersMetricsExpand";
 import {
   fmt,
   fmtDetail,
@@ -242,14 +241,14 @@ function FranchiseNestedTable({
                   {f.name}
                 </a>
                 <span
-                  className={`block mt-0.5 font-normal whitespace-nowrap ${clientHierarchySublineClassName}`}
+                  className={clientHierarchyTableDescriptionClassName}
                 >
                   {f.vigencia}
                 </span>
               </td>
               <td className={franchiseCell}>
                 {f.centro}
-                <span className={`block mt-0.5 ${clientHierarchySublineClassName}`}>
+                <span className={clientHierarchyTableDescriptionClassName}>
                   {f.excLabel}
                 </span>
               </td>
@@ -257,7 +256,7 @@ function FranchiseNestedTable({
                 <span className="block whitespace-nowrap">{f.product}</span>
                 {bgcModelSubline ? (
                   <span
-                    className={`block mt-0.5 font-normal ${clientHierarchySublineClassName}`}
+                    className={clientHierarchyTableDescriptionClassName}
                   >
                     {bgcModelSubline}
                   </span>
@@ -281,7 +280,7 @@ function FranchiseNestedTable({
                     }
                   />
                 </div>
-                <span className={`block mt-0.5 ${clientHierarchySublineClassName}`}>
+                <span className={clientHierarchyTableDescriptionClassName}>
                   MRR {fmtDetail(f.mrr)}
                 </span>
               </td>
@@ -298,26 +297,26 @@ function FranchiseNestedTable({
                     }
                   />
                 </div>
-                <span className={`block mt-0.5 ${clientHierarchySublineClassName}`}>
+                <span className={clientHierarchyTableDescriptionClassName}>
                   {f.consUsed} de {fmtN(f.consLim)}
                 </span>
               </td>
               <td className={franchiseCell}>
                 <div>{fmtDetail(f.excVal)}</div>
                 <span
-                  className={`block mt-0.5 whitespace-nowrap ${clientHierarchySublineClassName}`}
+                  className={clientHierarchyTableDescriptionClassName}
                 >
                   {fmtN(f.excQ)} consultas
                 </span>
               </td>
               <td className={franchiseCell}>
                 <span className="block">{fmtDetail(f.totalPeriodo)}</span>
-                <span className={`block mt-0.5 ${clientHierarchySublineClassName}`}>
+                <span className={clientHierarchyTableDescriptionClassName}>
                   {fmtN(f.consUsed)} consultas
                 </span>
                 {referenceSubline ? (
                   <span
-                    className={`block mt-0.5 ${clientHierarchySublineClassName}`}
+                    className={clientHierarchyTableDescriptionClassName}
                   >
                     {referenceSubline}
                   </span>
@@ -342,14 +341,11 @@ function FranchiseNestedTable({
                   colSpan={FRANCHISE_TABLE_COLSPAN}
                   className="border-b border-zinc-100 bg-white px-4 pb-4 pt-1"
                 >
-                  <div className="mt-3 flex flex-col gap-3">
-                    <ProductNumbersRowMonthSummary row={productNumbersRow} />
-                    <ProductNumbersDailyChart
-                      row={productNumbersRow}
-                      year={year}
-                      month={month}
-                    />
-                  </div>
+                  <FranchiseProductNumbersMetricsExpand
+                    row={productNumbersRow}
+                    year={year}
+                    month={month}
+                  />
                 </td>
               </tr>
             ) : null}
@@ -460,7 +456,7 @@ export function ContractsTableMock({
                     {ct.name}
                   </a>
                   <span
-                    className={`block mt-0.5 font-normal whitespace-nowrap ${clientHierarchySublineClassName}`}
+                    className={clientHierarchyTableDescriptionClassName}
                   >
                     {ct.vigencia}
                   </span>

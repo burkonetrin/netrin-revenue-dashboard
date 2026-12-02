@@ -105,3 +105,39 @@ export function resetAccordionQuery(query: CostManagementQuery): CostManagementQ
     search: "",
   };
 }
+
+export function buildFinancialVisualizationResetKey(
+  hierarchy: CostManagementHierarchyLevel[],
+  visualizationEpoch: number,
+) {
+  return `${visualizationEpoch}:${hierarchy.join(",")}`;
+}
+
+export function mergeRootAccordionQuery(
+  current: CostManagementQuery,
+  incoming: CostManagementQuery,
+): CostManagementQuery {
+  return {
+    ...current,
+    hierarchy: incoming.hierarchy,
+    referenceMonth: incoming.referenceMonth,
+    profitCenterIds: incoming.profitCenterIds,
+    tagIds: incoming.tagIds,
+    costType: incoming.costType,
+    appliedDrawerFilters: incoming.appliedDrawerFilters,
+    sortBy: incoming.sortBy,
+    sortDirection: incoming.sortDirection,
+  };
+}
+
+export function rootAccordionContextKey(query: CostManagementQuery) {
+  return [
+    query.referenceMonth,
+    query.profitCenterIds.join(","),
+    query.tagIds.join(","),
+    query.costType ?? "",
+    JSON.stringify(query.appliedDrawerFilters ?? {}),
+    query.sortBy ?? "",
+    query.sortDirection ?? "",
+  ].join("|");
+}

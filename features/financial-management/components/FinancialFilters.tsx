@@ -1,10 +1,21 @@
 ﻿"use client";
 
-import { Button, Checkbox, Select, SelectItem } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { DynamicDrawer } from "@/shared/components/DynamicDrawer";
-import { CalendarDays, Filter, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ClientesFilterDrawerBody } from "@/components/clientes-mock-hero/ClientesFilterDrawerBody";
+import type { FilterDrawerStatus } from "@/components/clientes-mock-hero/ClientesFilterDrawer";
+import { Funnel, X } from "lucide-react";
+import { useState } from "react";
 import type { CostManagementQuery } from "../types/costManagement.types";
+import {
+  draftCheckboxIdsFromQuery,
+  draftCompetenceRangeFromQuery,
+  draftStatusFilterFromQuery,
+  hasFinancialDrawerFiltersApplied,
+  profitCenterIdsFromCheckboxIds,
+  referenceMonthFromCompetenceKey,
+  tagIdsFromCheckboxIds,
+} from "../utils/financialFilterDrawer.utils";
 
 export interface FinancialFilterOption {
   id: string;
@@ -30,188 +41,163 @@ interface FinancialFiltersProps {
   value: CostManagementQuery;
   onChange: (patch: Partial<CostManagementQuery>) => void;
   onClear: () => void;
-  profitCenterOptions?: FinancialFilterOption[];
-  tagOptions?: FinancialFilterOption[];
-  catalogError?: string | null;
-  now?: Date;
+  className?: string;
 }
 
-export function FinancialFilters({
-  value,
-  onChange,
-  onClear,
-  profitCenterOptions = [],
-  tagOptions = [],
-  catalogError,
-  now,
-}: FinancialFiltersProps) {
+export function FinancialFilters({ value, onChange, onClear, className }: FinancialFiltersProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [draftProfitCenterIds, setDraftProfitCenterIds] = useState<string[]>(value.profitCenterIds);
-  const [draftTagIds, setDraftTagIds] = useState<string[]>(value.tagIds);
-  const competenceOptions = useMemo(() => buildCompetenceOptions(now), [now]);
-  const hasActiveFilters = value.profitCenterIds.length > 0 || value.tagIds.length > 0;
+  const [draftCheckboxIds, setDraftCheckboxIds] = useState<Record<string, boolean>>({});
+  const [draftStatusFilter, setDraftStatusFilter] = useState<FilterDrawerStatus>({
+    ativo: false,
+    inativo: false,
+  });
+  const [draftCompetenceFrom, setDraftCompetenceFrom] = useState("2025-09");
+  const [draftCompetenceTo, setDraftCompetenceTo] = useState("2025-09");
+  const [draftRenewalHorizonMonths, setDraftRenewalHorizonMonths] = useState("3");
+  const [draftProductClientScope, setDraftProductClientScope] = useState<"with" | "without">("with");
+  const [expandedProfitCenterReps, setExpandedProfitCenterReps] = useState<
+    Record<string, boolean>
+  >({});
+
+  const hasActiveFilters = hasFinancialDrawerFiltersApplied(value);
+
   const openFilters = () => {
-    setDraftProfitCenterIds(value.profitCenterIds);
-    setDraftTagIds(value.tagIds);
+    const range = draftCompetenceRangeFromQuery(value);
+    setDraftCheckboxIds(draftCheckboxIdsFromQuery(value));
+    setDraftStatusFilter(draftStatusFilterFromQuery(value));
+    setDraftCompetenceFrom(range.from);
+    setDraftCompetenceTo(range.to);
+    setDraftRenewalHorizonMonths(value.appliedDrawerFilters?.renewalHorizonMonths ?? "3");
+    setDraftProductClientScope(value.appliedDrawerFilters?.productClientScope ?? "with");
     setIsOpen(true);
   };
+
   const applyFilters = () => {
-    onChange({ profitCenterIds: draftProfitCenterIds, tagIds: draftTagIds });
+    onChange({
+      referenceMonth: referenceMonthFromCompetenceKey(draftCompetenceTo),
+      profitCenterIds: profitCenterIdsFromCheckboxIds(draftCheckboxIds),
+      tagIds: tagIdsFromCheckboxIds(draftCheckboxIds),
+      appliedDrawerFilters: {
+        checkboxIds: { ...draftCheckboxIds },
+        statusFilter: { ...draftStatusFilter },
+        competenceFrom: draftCompetenceFrom,
+        competenceTo: draftCompetenceTo,
+        renewalHorizonMonths: draftRenewalHorizonMonths || "3",
+        productClientScope: draftProductClientScope,
+      },
+    });
     setIsOpen(false);
   };
+
   const clearFilters = () => {
-    setDraftProfitCenterIds([]);
-    setDraftTagIds([]);
+    setDraftCheckboxIds({});
+    setDraftStatusFilter({ ativo: false, inativo: false });
+    setDraftRenewalHorizonMonths("3");
+    setDraftProductClientScope("with");
+    setExpandedProfitCenterReps({});
     onClear();
     setIsOpen(false);
   };
 
+  const toggleCheck = (id: string, checked: boolean) => {
+    setDraftCheckboxIds((prev) => ({ ...prev, [id]: checked }));
+  };
+
+  const toggleChecks = (updates: Record<string, boolean>) => {
+    setDraftCheckboxIds((prev) => ({ ...prev, ...updates }));
+  };
+
   return (
-    <section
-      aria-label="Filtros financeiros"
-      className="relative flex min-w-max flex-nowrap items-center gap-3"
-    >
-      <Select
-        aria-label="Competência"
-        selectedKeys={new Set([value.referenceMonth])}
-        onSelectionChange={(keys) => {
-          if (keys === "all" || keys.size === 0) return;
-          onChange({ referenceMonth: Array.from(keys)[0] as string });
-        }}
-        className="w-48 min-w-0 shrink"
-        startContent={<CalendarDays size={18} className="shrink-0 text-default-500" aria-hidden />}
-        classNames={{
-          trigger: "h-10 rounded-lg border border-default-200 bg-white px-3",
-          value: "text-sm text-default-700",
-        }}
+    <section aria-label="Filtros financeiros" className={className ?? "inline-flex w-max shrink-0"}>
+      <div
+        className={`flex items-center rounded-lg ${
+          hasActiveFilters ? "bg-primary-600" : "bg-transparent"
+        }`}
       >
-        {competenceOptions.map((option) => (
-          <SelectItem key={option.value} textValue={option.label}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </Select>
-
-      <div className="inline-flex w-max shrink-0">
-        {hasActiveFilters ? (
-          <div className="flex h-10 items-center rounded-lg bg-secondary text-white">
-            <Button
-              type="button"
-              color="secondary"
-              className="h-10 rounded-r-none text-sm text-white"
-              onPress={openFilters}
-            >
-              Filtros ativos
-            </Button>
-            <span className="h-6 w-px bg-white/60" />
-            <button
-              type="button"
-              aria-label="Limpar filtros"
-              className="px-2"
-              onClick={clearFilters}
-            >
-              <X size={18} />
-            </button>
-          </div>
-        ) : (
-          <Button
-            type="button"
-            radius="sm"
-            variant="bordered"
-            color="default"
-            className="h-10 text-sm"
-            startContent={<Filter size={18} className="text-gray-400" />}
-            onPress={openFilters}
-          >
-            Filtros
-          </Button>
-        )}
-
-        <DynamicDrawer
-          title="Filtros"
-          size="lg"
-          isOpen={isOpen}
-          onOpenChange={(open) => {
-            if (!open) setIsOpen(false);
-          }}
-          dataTestId="financial-filters-drawer"
-          classNames={{
-            base: "h-full",
-            header: "px-6 py-4 text-[30px]! font-semibold! leading-9! text-foreground",
-            body: "flex-1! mb-0 overflow-y-auto px-6 pt-4 pb-8",
-            footer: "mt-auto !w-full !flex-row !justify-end px-6 pb-4 pt-0",
-          }}
-          component={
-            <div aria-label="Opções de filtros" className="flex w-full flex-col gap-8">
-            {catalogError ? (
-              <p role="alert" className="mb-4 text-sm text-danger-600">
-                {catalogError}
-              </p>
-            ) : null}
-            <FilterCheckboxGroup
-              label="Centros de lucro"
-              options={profitCenterOptions}
-              selectedIds={draftProfitCenterIds}
-              onChange={setDraftProfitCenterIds}
-            />
-            <hr className="border-t border-default-200" />
-            <FilterCheckboxGroup
-              label="Tags"
-              options={tagOptions}
-              selectedIds={draftTagIds}
-              onChange={setDraftTagIds}
-            />
-            </div>
-          }
-          footer={
-            <div className="flex w-full items-center justify-end gap-4">
-              <Button variant="bordered" className="h-10 px-4 text-sm" onPress={() => setIsOpen(false)}>
-                Cancelar
-              </Button>
-              <Button variant="bordered" className="h-10 px-4 text-sm" onPress={clearFilters}>
-                Limpar filtros
-              </Button>
-              <Button color="secondary" className="h-10 px-4 text-sm" onPress={applyFilters}>
-                Filtrar
-              </Button>
-            </div>
-          }
-        />
-      </div>
-    </section>
-  );
-}
-
-function FilterCheckboxGroup({
-  label,
-  options,
-  selectedIds,
-  onChange,
-}: {
-  label: string;
-  options: FinancialFilterOption[];
-  selectedIds: string[];
-  onChange: (ids: string[]) => void;
-}) {
-  return (
-    <fieldset className="flex flex-col gap-4">
-      <legend className="mb-4 text-base font-medium text-zinc-500">{label}</legend>
-      {options.map((option) => (
-        <Checkbox
-          key={option.id}
-          isSelected={selectedIds.includes(option.id)}
-          onValueChange={(selected) =>
-            onChange(
-              selected
-                ? [...selectedIds, option.id]
-                : selectedIds.filter((id) => id !== option.id),
-            )
-          }
-          classNames={{ label: "text-xs text-foreground" }}
+        <Button
+          type="button"
+          radius="sm"
+          variant={hasActiveFilters ? "solid" : "bordered"}
+          color={hasActiveFilters ? "primary" : "default"}
+          className={hasActiveFilters ? "text-white" : "h-10 text-sm"}
+          startContent={<Funnel size={18} className={hasActiveFilters ? "text-white" : "text-gray-400"} />}
+          onPress={openFilters}
         >
-          {option.label}
-        </Checkbox>
-      ))}
-    </fieldset>
+          {hasActiveFilters ? "Filtros ativos" : "Filtros"}
+        </Button>
+        {hasActiveFilters ? (
+          <>
+            <span className="h-6 w-px bg-white/70" aria-hidden />
+            <Button
+              isIconOnly
+              size="sm"
+              color="primary"
+              aria-label="Limpar filtros"
+              className="min-w-0 text-white"
+              onPress={clearFilters}
+            >
+              <X size={20} />
+            </Button>
+          </>
+        ) : null}
+      </div>
+
+      <DynamicDrawer
+        title="Filtros"
+        size="lg"
+        isOpen={isOpen}
+        onOpenChange={(open) => {
+          if (!open) setIsOpen(false);
+        }}
+        dataTestId="financial-filters-drawer"
+        classNames={{
+          base: "max-w-[504px] h-full",
+          header: "font-bold text-gray-950 px-6 py-4",
+          body: "flex-1! mb-0 overflow-y-auto px-6 pt-4 pb-8",
+          footer: "border-t-0 pb-0! mt-auto !w-full px-6 pb-4 pt-0",
+        }}
+        component={
+          <ClientesFilterDrawerBody
+            mode="financial"
+            checkboxIds={draftCheckboxIds}
+            onToggleCheck={toggleCheck}
+            onToggleChecks={toggleChecks}
+            statusFilter={draftStatusFilter}
+            onStatusFilterChange={setDraftStatusFilter}
+            expandedProfitCenterReps={expandedProfitCenterReps}
+            onExpandedProfitCenterRepsChange={setExpandedProfitCenterReps}
+            competenceFrom={draftCompetenceFrom}
+            competenceTo={draftCompetenceTo}
+            onCompetenceFromChange={setDraftCompetenceFrom}
+            onCompetenceToChange={setDraftCompetenceTo}
+            renewalHorizonMonths={draftRenewalHorizonMonths}
+            onRenewalHorizonMonthsChange={setDraftRenewalHorizonMonths}
+            productClientScope={draftProductClientScope}
+            onProductClientScopeChange={setDraftProductClientScope}
+          />
+        }
+        footer={
+          <div className="flex w-full gap-2.5 flex-wrap">
+            <Button
+              variant="light"
+              onPress={() => setIsOpen(false)}
+              className="h-10 flex-1 min-w-[120px] border border-gray-300"
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="light"
+              onPress={clearFilters}
+              className="h-10 flex-1 min-w-[120px] border border-gray-300"
+            >
+              Limpar filtros
+            </Button>
+            <Button color="primary" className="h-10 flex-1 min-w-[120px]" onPress={applyFilters}>
+              Filtrar
+            </Button>
+          </div>
+        }
+      />
+    </section>
   );
 }

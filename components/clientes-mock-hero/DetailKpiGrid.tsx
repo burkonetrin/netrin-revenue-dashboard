@@ -3,28 +3,20 @@
 import { Chip } from "@heroui/react";
 import {
   DETAIL_KPIS,
+  type MockDetailKpi,
   type MockDiscountBreakdownLine,
   type MockFranchiseTotal12Line,
 } from "../../clientesDashboardMockData";
 import { fmtDetail, fmtN } from "../../clientesDashboardMockFormat";
+import { FINANCIAL_METRIC_INFO_TOOLTIP } from "@/features/financial-management/constants/financialMetricInfoTooltip";
 import { MockInfoTooltip } from "./MockInfoTooltip";
+import { CmpRight } from "./CmpRight";
+import { MonthlyCompositionTooltipContent } from "@/shared/components/MonthlyCompositionTooltipContent";
 import { TOOLTIP_MUTED_CLASS, TOOLTIP_TITLE_CLASS } from "@/shared/constants/tooltip.constants";
 
-function DiscountBreakdownTooltip({
-  lines,
-  saldoRemanescente,
-}: {
-  lines: MockDiscountBreakdownLine[];
-  saldoRemanescente?: number;
-}) {
+function DiscountBreakdownTooltip({ lines }: { lines: MockDiscountBreakdownLine[] }) {
   return (
     <div className="space-y-3">
-      {saldoRemanescente != null ? (
-        <div>
-          <p className={`${TOOLTIP_TITLE_CLASS} m-0`}>Saldo remanescente</p>
-          <p className={`${TOOLTIP_MUTED_CLASS} m-0 mt-0.5`}>{fmtDetail(saldoRemanescente)}</p>
-        </div>
-      ) : null}
       {lines.map((line) => (
         <div key={`${line.kind}-${line.name}`}>
           <p className={`${TOOLTIP_TITLE_CLASS} m-0`}>{line.kind}:</p>
@@ -56,23 +48,62 @@ function Total12FranchisesTooltip({
   );
 }
 
-export function DetailKpiGrid() {
+export function HierarchyDetailKpiCards({
+  items,
+  narrowCards = false,
+}: {
+  items: MockDetailKpi[];
+  /** Cards mais estreitos (Gestão Financeira); o gap entre cards permanece o mesmo. */
+  narrowCards?: boolean;
+}) {
+  if (items.length === 0) return null;
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-2.5 mb-5">
-      {DETAIL_KPIS.map((k) => {
+    <div
+      className={
+        narrowCards
+          ? "mb-5 flex flex-wrap gap-2.5"
+          : "mb-5 grid grid-cols-2 gap-2.5 md:grid-cols-4 xl:grid-cols-5"
+      }
+    >
+      {items.map((k) => {
+        const infoTooltipProps = narrowCards ? FINANCIAL_METRIC_INFO_TOOLTIP : {};
         const val = k.pct ? `${k.c}%` : fmtDetail(k.c);
+        const showGrowthBadge =
+          k.growthPct != null &&
+          k.l !== "Média últimos 3 meses" &&
+          k.l !== "Total últimos 12 meses";
         return (
           <div
             key={k.l}
-            className="rounded-[10px] border border-zinc-200 bg-white px-3 py-2.5"
+            className={`rounded-[10px] border border-zinc-200 bg-white px-3 py-2.5 ${
+              narrowCards ? "w-[192px] shrink-0" : ""
+            }`}
           >
-            <span className="block text-[11px] text-zinc-500 mb-1.5 leading-tight">
-              {k.l}
-            </span>
+            <div className="mb-1.5 flex items-start justify-between gap-2">
+              <span className="text-[11px] text-zinc-500 leading-tight">{k.l}</span>
+              {showGrowthBadge ? (
+                <CmpRight
+                  cur={100 * (1 + k.growthPct! / 100)}
+                  prev={100}
+                  className="shrink-0 text-[10px] font-normal"
+                />
+              ) : null}
+            </div>
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[15px] font-semibold">{val}</span>
-              {k.total12FranchiseBreakdown?.length ? (
+              {k.total12MonthlyBilling?.length ? (
                 <MockInfoTooltip
+                  {...infoTooltipProps}
+                  content={
+                    <MonthlyCompositionTooltipContent
+                      lines={k.total12MonthlyBilling}
+                      formatValue={fmtDetail}
+                    />
+                  }
+                />
+              ) : k.total12FranchiseBreakdown?.length ? (
+                <MockInfoTooltip
+                  {...infoTooltipProps}
                   content={
                     <Total12FranchisesTooltip
                       lines={k.total12FranchiseBreakdown}
@@ -82,11 +113,9 @@ export function DetailKpiGrid() {
               ) : null}
               {k.discountBreakdown?.length ? (
                 <MockInfoTooltip
+                  {...infoTooltipProps}
                   content={
-                    <DiscountBreakdownTooltip
-                      lines={k.discountBreakdown}
-                      saldoRemanescente={k.discountSaldoRemanescente}
-                    />
+                    <DiscountBreakdownTooltip lines={k.discountBreakdown} />
                   }
                 />
               ) : null}
@@ -108,4 +137,8 @@ export function DetailKpiGrid() {
       })}
     </div>
   );
+}
+
+export function DetailKpiGrid() {
+  return <HierarchyDetailKpiCards items={DETAIL_KPIS} />;
 }

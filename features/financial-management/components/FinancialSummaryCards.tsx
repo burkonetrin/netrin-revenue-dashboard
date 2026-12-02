@@ -1,5 +1,5 @@
-﻿import { Tooltip } from "@heroui/react";
-import { ChevronDown, ChevronUp, Info, TrendingDown, TrendingUp } from "lucide-react";
+﻿import { ChevronDown, ChevronUp, TrendingDown, TrendingUp } from "lucide-react";
+import { FinancialMetricInfoTooltip } from "./FinancialMetricInfoTooltip";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import type { CostManagementSummary } from "../types/costManagement.types";
@@ -182,44 +182,32 @@ function SummaryCard({
         </div>
       </div>
       {card.note || hasManualInvoiceRevenue ? (
-        <Tooltip
-          content={
-            card.note ? (
-              <div
-                className="py-1 text-sm leading-5 text-default-900"
-                style={{ maxWidth: "294px" }}
-              >
-                <p>{card.note}</p>
-                <p>
-                  Custo não rateado:{" "}
-                  {formatCurrency(
-                    card.unallocatedCost === null || card.unallocatedCost === undefined
-                      ? null
-                      : String(card.unallocatedCost),
-                  ) ?? "—"}
-                </p>
-              </div>
-            ) : (
-              `Faturas manuais incluídas na receita: ${formatCurrency(String(card.manualInvoiceRevenue))}`
-            )
-          }
-          placement="top"
-          showArrow
-          radius="md"
-        >
-          <button
-            type="button"
-            aria-label={
+        <div className="absolute right-3 top-3 shrink-0">
+          <FinancialMetricInfoTooltip
+            ariaLabel={
               card.note
                 ? `Informações sobre ${card.label}`
                 : "Informações sobre faturas manuais incluídas na receita"
             }
-            className="absolute right-3 top-3 shrink-0"
-            style={{ color: "#00a3ff" }}
-          >
-            <Info size={24} aria-hidden />
-          </button>
-        </Tooltip>
+            content={
+              card.note ? (
+                <div style={{ maxWidth: "294px" }}>
+                  <p className="m-0">{card.note}</p>
+                  <p className="m-0 mt-1">
+                    Custo não rateado:{" "}
+                    {formatCurrency(
+                      card.unallocatedCost === null || card.unallocatedCost === undefined
+                        ? null
+                        : String(card.unallocatedCost),
+                    ) ?? "—"}
+                  </p>
+                </div>
+              ) : (
+                `Faturas manuais incluídas na receita: ${formatCurrency(String(card.manualInvoiceRevenue))}`
+              )
+            }
+          />
+        </div>
       ) : null}
     </article>
   );

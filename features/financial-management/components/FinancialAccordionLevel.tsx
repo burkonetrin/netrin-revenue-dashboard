@@ -12,9 +12,20 @@ import {
   isManualInvoiceRow,
 } from "../utils/financialAccordion";
 import { FinancialAnalyticsTable } from "./FinancialAnalyticsTable";
+import { FinancialHierarchyKpiGrid } from "./FinancialHierarchyKpiGrid";
+import { FinancialHierarchyMetricsPanel } from "./FinancialHierarchyMetricsPanel";
+
+const KPI_ON_EXPAND_LEVELS = new Set<CostManagementLevel>([
+  "client",
+  "contract",
+  "product",
+  "background_check_model",
+  "deductible",
+]);
 
 const levelLabels: Record<CostManagementLevel, string> = {
   client: "Clientes",
+  contract: "Contratos",
   product: "Produtos",
   background_check_model: "Modelos Background Check",
   workflow_child_deductible: "Franquias Workflow (filhas)",
@@ -42,6 +53,8 @@ interface FinancialAccordionLevelProps {
   sortDirection?: "asc" | "desc";
   onSortChange: (key: string, sortBy: string, sortDirection: "asc" | "desc") => void;
   onRetry: (key: string) => void;
+  referenceMonth: string;
+  competenceRange: { from: string; to: string };
 }
 
 function childKey(panelKey: string, level: CostManagementLevel, row: CostManagementRow) {
@@ -70,6 +83,8 @@ export function FinancialAccordionLevel({
   sortDirection,
   onSortChange,
   onRetry,
+  referenceMonth,
+  competenceRange,
 }: FinancialAccordionLevelProps) {
   const [sort, setSort] = useState({ sortBy, sortDirection });
   useEffect(() => setSort({ sortBy, sortDirection }), [sortBy, sortDirection]);
@@ -141,6 +156,8 @@ export function FinancialAccordionLevel({
             onSearchChange={onSearchChange}
             onSortChange={onSortChange}
             onRetry={onRetry}
+            referenceMonth={referenceMonth}
+            competenceRange={competenceRange}
           />
         ) : null}
       </div>
@@ -151,6 +168,8 @@ export function FinancialAccordionLevel({
     <div data-panel-key={panelKey}>
       <FinancialAnalyticsTable
         result={visibleResult}
+        referenceMonth={referenceMonth}
+        competenceRange={competenceRange}
         search={panel.search}
         showVariations={showVariations}
         isLoading={panel.status === "loading"}
@@ -176,7 +195,23 @@ export function FinancialAccordionLevel({
             );
           if (row && !expanded) onClose(childKey(panelKey, result.level, row));
         }}
-        expandedContent={renderChild}
+        expandedContent={(row) => (
+          <>
+            {KPI_ON_EXPAND_LEVELS.has(result.level) ? (
+              <FinancialHierarchyKpiGrid
+                row={row}
+                parentLevel={result.level}
+                referenceMonth={referenceMonth}
+              />
+            ) : null}
+            <FinancialHierarchyMetricsPanel
+              row={row}
+              parentLevel={result.level}
+              referenceMonth={referenceMonth}
+            />
+            {renderChild(row)}
+          </>
+        )}
         onBreadcrumbClick={() => undefined}
       />
     </div>

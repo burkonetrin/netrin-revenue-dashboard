@@ -12,6 +12,9 @@ export const clientHierarchyTableClassName =
 
 export const clientHierarchySublineClassName = "text-[11px] text-zinc-500 font-normal";
 
+/** Descrição / segunda linha abaixo do valor principal em células de tabela hierárquica. */
+export const clientHierarchyTableDescriptionClassName = `mt-0.5 block whitespace-nowrap ${clientHierarchySublineClassName}`;
+
 export const clientHierarchyTableHeadCellClass =
   `bg-gray-50 text-gray-700 font-normal text-xs text-left px-4 h-12 border-b border-gray-200 align-middle ${nucleusTableHeadRounded}`;
 

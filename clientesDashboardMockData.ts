@@ -149,14 +149,23 @@ export interface MockFranchiseTotal12Line {
   consultas: number;
 }
 
+export interface MockMonthlyBillingLine {
+  monthYear: string;
+  value: number;
+}
+
 export interface MockDetailKpi {
   l: string;
   c: number;
   pct?: boolean;
+  /** Variação percentual exibida no canto superior direito (CmpRight). */
+  growthPct?: number;
   chip?: string;
   discountSaldoRemanescente?: number;
   discountBreakdown?: MockDiscountBreakdownLine[];
   total12FranchiseBreakdown?: MockFranchiseTotal12Line[];
+  /** Faturamento mês a mês para tooltip do card Total últimos 12 meses. */
+  total12MonthlyBilling?: MockMonthlyBillingLine[];
 }
 
 export interface EvoPointReal {
@@ -1395,7 +1404,7 @@ export const PRODUCT_NUMBERS_ROWS: ProductNumbersRow[] =
     })),
   }));
 
-const FRANCHISE_PRODUCT_LABEL_TO_CODE: Record<string, string> = {
+export const FRANCHISE_PRODUCT_LABEL_TO_CODE: Record<string, string> = {
   "Background Check": "BGC",
   "ID Validation": "IDV",
   Monitoramento: "MON",

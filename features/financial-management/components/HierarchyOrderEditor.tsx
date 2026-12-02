@@ -4,10 +4,12 @@ import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import { Button } from "@heroui/react";
 import { ChevronRight, GripVertical } from "lucide-react";
+import type { ReactNode } from "react";
 import type { CostManagementHierarchyLevel } from "../types/costManagement.types";
 
 const labels: Record<CostManagementHierarchyLevel, string> = {
   client: "Clientes",
+  contract: "Contratos",
   product: "Produtos",
   deductible: "Franquias",
   data_source: "Fontes",
@@ -18,6 +20,7 @@ interface HierarchyOrderEditorProps {
   value: CostManagementHierarchyLevel[];
   onChange: (next: CostManagementHierarchyLevel[]) => void;
   onGenerate: () => void;
+  endContent?: ReactNode;
 }
 
 export function reorderHierarchy(
@@ -39,35 +42,64 @@ export function reorderHierarchy(
   return next;
 }
 
-export function HierarchyOrderEditor({ value, onChange, onGenerate }: HierarchyOrderEditorProps) {
+export function HierarchyOrderEditor({
+  value,
+  onChange,
+  onGenerate,
+  endContent,
+}: HierarchyOrderEditorProps) {
   return (
     <section aria-label="Ordem de visualização" className="space-y-3">
       <p className="text-sm text-default-600">Ordem de visualização</p>
-      <DragDropProvider
-        onDragEnd={({ canceled, operation }) => {
-          if (canceled || !isSortable(operation.source)) return;
-          const next = reorderHierarchy(
-            value,
-            operation.source.initialIndex,
-            operation.source.index,
-          );
-          if (next !== value) onChange(next);
-        }}
-      >
-        <div className="flex flex-wrap items-center gap-1.5">
-          {value.map((level, index) => (
-            <SortablePill key={level} level={level} index={index} />
-          ))}
-          <Button color="primary" className="ml-1 h-10 text-sm" onPress={onGenerate}>
-            Gerar visualização
-          </Button>
-        </div>
-      </DragDropProvider>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <DragDropProvider
+          onDragEnd={({ canceled, operation }) => {
+            if (canceled || !isSortable(operation.source)) return;
+            const next = reorderHierarchy(
+              value,
+              operation.source.initialIndex,
+              operation.source.index,
+            );
+            if (next !== value) onChange(next);
+          }}
+        >
+          <div className="flex flex-wrap items-center gap-1.5">
+            {value.map((level, index) => (
+              <SortablePill
+                key={level}
+                level={level}
+                index={index}
+                showArrowAfter={index < value.length - 1}
+              />
+            ))}
+            <Button color="primary" className="ml-1 h-10 text-sm" onPress={onGenerate}>
+              Gerar visualização
+            </Button>
+          </div>
+        </DragDropProvider>
+        {endContent ? (
+          <>
+            <span
+              className="mx-1 hidden h-7 w-px shrink-0 bg-default-200 sm:block"
+              aria-hidden
+            />
+            {endContent}
+          </>
+        ) : null}
+      </div>
     </section>
   );
 }
 
-function SortablePill({ level, index }: { level: CostManagementHierarchyLevel; index: number }) {
+function SortablePill({
+  level,
+  index,
+  showArrowAfter,
+}: {
+  level: CostManagementHierarchyLevel;
+  index: number;
+  showArrowAfter: boolean;
+}) {
   const { handleRef, isDragging, ref } = useSortable({
     id: level,
     index,
@@ -96,7 +128,9 @@ function SortablePill({ level, index }: { level: CostManagementHierarchyLevel; i
         </button>
         <span>{labels[level]}</span>
       </div>
-      {index < 4 ? <ChevronRight size={17} className="text-default-400" aria-hidden /> : null}
+      {showArrowAfter ? (
+        <ChevronRight size={17} className="text-default-400" aria-hidden />
+      ) : null}
     </div>
   );
 }

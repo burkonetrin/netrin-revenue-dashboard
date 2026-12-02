@@ -17,6 +17,7 @@ import {
   isWorkflowProductQuery,
   workflowEntityLabel,
 } from "./workflowFranchiseMock";
+import { buildFinancialRowContext } from "../utils/financialRowContext.utils";
 
 const MOCK_MANUAL_INVOICE_REVENUE = "200.00";
 
@@ -36,6 +37,17 @@ const CLIENTS: EntityRef[] = [
   { value: "client-11", label: "Alpha FIDC Multiestratégia" },
   { value: "client-12", label: "Netrin Labs (uso interno)" },
 ];
+
+function contractsForQuery(query: CostManagementQuery): EntityRef[] {
+  const clientName = labelFor(query.selected.client);
+  const prefix = clientName ? `${clientName} · ` : "";
+  return [
+    { value: "contract-1", label: `${prefix}Contrato master — operações` },
+    { value: "contract-2", label: `${prefix}Contrato corporativo — BGC` },
+    { value: "contract-3", label: `${prefix}Contrato aditivo — IDV` },
+    { value: "contract-4", label: `${prefix}Contrato trial — homologação` },
+  ];
+}
 
 const PRODUCTS: EntityRef[] = [
   { value: "product-1", label: "Background Check" },
@@ -128,6 +140,8 @@ function catalogForLevel(
   switch (level) {
     case "client":
       return CLIENTS;
+    case "contract":
+      return contractsForQuery(query);
     case "product":
       if (query.hierarchy[0] === "product") return PRODUCTS;
       return PRODUCTS.filter(
@@ -157,6 +171,10 @@ function entityLabel(
   if (!value) return "";
 
   if (query) {
+    if (level === "contract") {
+      const contract = contractsForQuery(query).find((item) => item.value === value);
+      if (contract) return contract.label;
+    }
   if (level === "deductible") {
     const apiProducaoLabel = apiProducaoBackgroundCheckLabel(value);
     if (apiProducaoLabel) return apiProducaoLabel;
@@ -193,13 +211,30 @@ function selectedHierarchyLevel(query: CostManagementQuery): CostManagementHiera
   );
 }
 
+function deepestSelectedHierarchyIndex(query: CostManagementQuery) {
+  let deepest = -1;
+  for (const level of query.hierarchy) {
+    if (!query.selected[level]) continue;
+    deepest = Math.max(deepest, query.hierarchy.indexOf(level));
+  }
+  return deepest;
+}
+
+function nextHierarchyLevelAfterSelection(query: CostManagementQuery): CostManagementLevel | null {
+  const nextIndex = deepestSelectedHierarchyIndex(query) + 1;
+  return query.hierarchy[nextIndex] ?? null;
+}
+
 function resolveLevel(query: CostManagementQuery): {
   level: CostManagementLevel;
   nextLevel: CostManagementLevel | null;
 } {
   if (query.selected.client && query.selected.product && isBackgroundCheckProduct(query)) {
     if (!query.backgroundCheckTemplateId) {
-      return { level: "background_check_model", nextLevel: "deductible" };
+      return {
+        level: "background_check_model",
+        nextLevel: nextHierarchyLevelAfterSelection(query),
+      };
     }
   }
 
@@ -336,6 +371,7 @@ function getFranchiseRevenueRows(query: CostManagementQuery): CostManagementRow[
 function getBackgroundCheckModelRows(nextLevel: CostManagementLevel | null): CostManagementRow[] {
   return BACKGROUND_CHECK_MODELS.map((model, index) => ({
     entity: model,
+    context: buildFinancialRowContext("product", model, index),
     rowKind: "entity",
     metrics: metrics(index + 1),
     isClickable: Boolean(nextLevel),
@@ -406,6 +442,7 @@ function buildEntityRow(
 
   return {
     entity,
+    context: buildFinancialRowContext(hierarchyLevel, entity, index),
     rowKind: "entity",
     metrics: isClientWithManualRevenue
       ? {

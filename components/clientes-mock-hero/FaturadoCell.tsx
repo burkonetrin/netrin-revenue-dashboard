@@ -27,7 +27,7 @@ function ParcelasAtrasadasTooltip({
   );
 }
 
-function StatusWithExtras({
+export function InvoiceStatusChipsRow({
   statusKey,
   faturadoAmount,
   valorPagoParcial,
@@ -129,7 +129,7 @@ export function FaturadoWithBadge({
     return (
       <span className="inline-flex flex-nowrap items-center gap-1.5">
         <span>{val}</span>
-        <StatusWithExtras
+        <InvoiceStatusChipsRow
           statusKey={statusKey}
           faturadoAmount={amount}
           valorPagoParcial={valorPagoParcial}
@@ -146,7 +146,7 @@ export function FaturadoWithBadge({
     <div>
       <span className="block">{val}</span>
       <div className="mt-1">
-        <StatusWithExtras
+        <InvoiceStatusChipsRow
           statusKey={statusKey}
           faturadoAmount={amount}
           valorPagoParcial={valorPagoParcial}

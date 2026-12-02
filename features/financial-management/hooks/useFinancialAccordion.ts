@@ -10,11 +10,17 @@ import type {
   CostManagementQuery,
   CostManagementRow,
 } from "../types/costManagement.types";
-import { buildAccordionChildQuery, resetAccordionQuery } from "../utils/financialAccordion";
+import {
+  buildAccordionChildQuery,
+  mergeRootAccordionQuery,
+  resetAccordionQuery,
+  rootAccordionContextKey,
+} from "../utils/financialAccordion";
 
 export function useFinancialAccordion(
   gateway: CostManagementGateway,
   initialQuery: CostManagementQuery,
+  visualizationResetKey: string,
 ) {
   const [state, dispatch] = useReducer(
     financialAccordionReducer,
@@ -24,6 +30,9 @@ export function useFinancialAccordion(
   const queries = useRef<Record<string, CostManagementQuery>>({ root: initialQuery });
   const versions = useRef<Record<string, number>>({});
   const searchTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const initialQueryRef = useRef(initialQuery);
+  initialQueryRef.current = initialQuery;
+  const appliedVisualizationKey = useRef("");
 
   const load = useCallback(
     async (key: string, query: CostManagementQuery) => {
@@ -47,10 +56,32 @@ export function useFinancialAccordion(
   );
 
   useEffect(() => {
+    if (appliedVisualizationKey.current === visualizationResetKey) return;
+    appliedVisualizationKey.current = visualizationResetKey;
+
     dispatch({ type: "reset" });
-    queries.current = { root: initialQuery };
-    void load("root", initialQuery);
-  }, [initialQuery, load]);
+    for (const timer of Object.values(searchTimers.current)) clearTimeout(timer);
+    searchTimers.current = {};
+    const rootQuery = resetAccordionQuery(initialQueryRef.current);
+    queries.current = { root: rootQuery };
+    versions.current = {};
+    void load("root", rootQuery);
+  }, [visualizationResetKey, load]);
+
+  const rootContextKey = rootAccordionContextKey(initialQuery);
+  const skipRootFilterReload = useRef(true);
+
+  useEffect(() => {
+    if (skipRootFilterReload.current) {
+      skipRootFilterReload.current = false;
+      return;
+    }
+    const rootQuery = queries.current.root;
+    if (!rootQuery) return;
+    const nextRoot = mergeRootAccordionQuery(rootQuery, initialQueryRef.current);
+    queries.current.root = nextRoot;
+    void load("root", nextRoot);
+  }, [rootContextKey, load]);
 
   const openPanel = useCallback(
     (key: string, parentKey: string, query: CostManagementQuery, canExpand = true) => {

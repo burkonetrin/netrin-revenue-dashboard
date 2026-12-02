@@ -28,6 +28,8 @@ type ProductNumbersDailyChartProps = {
   row: ProductNumbersRow;
   year: number;
   month: number;
+  /** Altura do viewBox do gráfico em px. Padrão 220 (aba Clientes). */
+  chartHeight?: number;
 };
 
 function daySegmentTotal(
@@ -81,6 +83,7 @@ export function ProductNumbersDailyChart({
   row,
   year,
   month,
+  chartHeight = 220,
 }: ProductNumbersDailyChartProps) {
   const points = useMemo(
     () => buildProductNumbersDailySeries(row, year, month),
@@ -98,7 +101,7 @@ export function ProductNumbersDailyChart({
   const [tooltip, setTooltip] = useState<ChartTooltipState | null>(null);
 
   const W = 960;
-  const H = 220;
+  const H = chartHeight;
   const pl = 48;
   const pr = 16;
   const pt = 16;
@@ -212,8 +215,8 @@ export function ProductNumbersDailyChart({
   }, [legendVis, points, row, maxY, dayCount]);
 
   return (
-    <div className="w-full overflow-x-auto rounded-sm bg-zinc-50/80 px-2 py-2">
-      <div onMouseLeave={() => setTooltip(null)} className="w-full">
+    <div className="w-full min-w-0 max-w-full overflow-hidden rounded-sm bg-zinc-50/80 px-2 py-2">
+      <div onMouseLeave={() => setTooltip(null)} className="w-full min-w-0 max-w-full">
         <svg
           width="100%"
           viewBox={`0 0 ${W} ${H}`}

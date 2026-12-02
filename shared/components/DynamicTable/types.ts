@@ -35,9 +35,12 @@ export interface DynamicTableProps<T> {
   onSortChange?: (descriptor: DynamicTableSortDescriptor) => void;
   expandable?: boolean;
   expandColumnLabel?: string;
+  /** Conteúdo alinhado à direita no cabeçalho da coluna de expansão (ex.: engrenagem). */
+  expandColumnHeaderEndContent?: React.ReactNode;
   expandButtonLabel?: string;
   expandedContent?: (row: T) => React.ReactNode;
   expandedContentClassName?: string;
+  expandedRowCellClassName?: string;
   isRowExpandable?: (row: T) => boolean;
   expandedRowKeys?: Set<string | number>;
   onExpandedChange?: (key: string | number, isExpanded: boolean) => void;
