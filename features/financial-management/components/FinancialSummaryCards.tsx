@@ -1,4 +1,5 @@
-﻿import { ChevronDown, ChevronUp, TrendingDown, TrendingUp } from "lucide-react";
+﻿import { Switch } from "@heroui/react";
+import { TrendingDown, TrendingUp } from "lucide-react";
 import { FinancialMetricInfoTooltip } from "./FinancialMetricInfoTooltip";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -12,7 +13,7 @@ import {
 } from "../utils/financialFormatters";
 
 interface FinancialSummaryCardsProps {
-  summary: CostManagementSummary;
+  summary: CostManagementSummary | null;
   showVariations?: boolean;
   headerEndContent?: ReactNode;
 }
@@ -46,8 +47,9 @@ export function FinancialSummaryCards({
   headerEndContent,
 }: FinancialSummaryCardsProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const { totals } = summary;
-  const cards: SummaryCardDefinition[] = [
+  const totals = summary?.totals;
+  const cards: SummaryCardDefinition[] = summary && totals
+    ? [
     {
       label: "Custo total",
       value: totals.cost,
@@ -105,24 +107,25 @@ export function FinancialSummaryCards({
       variation: totals.markupVariationPercent,
       kind: "decimal",
     },
-  ];
+  ]
+    : [];
 
   return (
     <section aria-label="Resumo financeiro" className="space-y-3">
-      <div className="flex items-center justify-between gap-4">
-        <button
-          type="button"
-          aria-expanded={isExpanded}
-          aria-controls="financial-summary-cards"
-          className="flex cursor-pointer items-center gap-2 text-sm font-medium text-default-700"
-          onClick={() => setIsExpanded((current) => !current)}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Switch
+          aria-label="Exibir valores totais"
+          size="sm"
+          isSelected={isExpanded}
+          isDisabled={!summary}
+          onValueChange={setIsExpanded}
+          classNames={{ label: "text-sm text-default-500" }}
         >
-          <span>Valores totais</span>
-          {isExpanded ? <ChevronUp size={18} aria-hidden /> : <ChevronDown size={18} aria-hidden />}
-        </button>
+          Exibir valores totais
+        </Switch>
         {headerEndContent}
       </div>
-      {isExpanded ? (
+      {isExpanded && summary ? (
         <div id="financial-summary-cards" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {cards.map((card) => (
             <SummaryCard key={card.label} card={card} showVariation={showVariations} />

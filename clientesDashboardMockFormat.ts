@@ -173,7 +173,16 @@ export function clientInvoiceNotes(client: MockClient): MockNfeNote[] {
   return enrichNfeNotesForClient(notes, client);
 }
 
-export function clientRowActionsMenu(client: MockClient): ClientRowMenuEntry[] {
+export type ClientRowActionsMenuOptions = {
+  omitActionLabels?: string[];
+  /** Exibe conferência/faturar mesmo quando o seed automático não casa (GF). */
+  alwaysShowBillingActions?: boolean;
+};
+
+export function clientRowActionsMenu(
+  client: MockClient,
+  options?: ClientRowActionsMenuOptions,
+): ClientRowMenuEntry[] {
   const count = clientInvoiceNotes(client).length;
   const badge = count > 0 ? nfeCountLabel(count) : undefined;
   const billing = useClientListInvoiceStatusStore.getState().getState(client.id);
@@ -181,10 +190,16 @@ export function clientRowActionsMenu(client: MockClient): ClientRowMenuEntry[] {
     billing.status === "fatura_fechada"
       ? "Reabrir conferência"
       : "Aprovar para faturamento";
-  const showCloseToggle = isClientListCloseToggleEligible(client.id);
-  const showBillClient = isClientListBillEligible(client.id);
+  const showCloseToggle =
+    options?.alwaysShowBillingActions || isClientListCloseToggleEligible(client.id);
+  const showBillClient =
+    options?.alwaysShowBillingActions || isClientListBillEligible(client.id);
+  const omitLabels = new Set(options?.omitActionLabels ?? []);
 
   return CLIENT_ROW_ACTIONS_MENU.flatMap((entry) => {
+    if (entry.kind === "action" && omitLabels.has(entry.label)) {
+      return [];
+    }
     if (entry.kind === "action" && entry.label === "Ver notas fiscais") {
       return badge ? [{ ...entry, badge }] : [entry];
     }

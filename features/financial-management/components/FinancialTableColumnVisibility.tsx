@@ -19,11 +19,7 @@ export function buildColumnPickerMeta(
   columns: ColumnConfig<FinancialTableRow>[],
 ): FinancialColumnPickerMeta[] {
   return columns
-    .filter(
-      (column) =>
-        String(column.id) !== FINANCIAL_NAME_COLUMN_ID &&
-        String(column.id) !== FINANCIAL_ACTIONS_COLUMN_ID,
-    )
+    .filter((column) => String(column.id) !== FINANCIAL_NAME_COLUMN_ID)
     .map((column) => ({
       id: String(column.id),
       label: typeof column.label === "string" ? column.label : String(column.id),
@@ -57,7 +53,7 @@ export function useFinancialColumnVisibility(pickerMeta: FinancialColumnPickerMe
 
   const isColumnVisible = useCallback(
     (columnId: string) => {
-      if (columnId === FINANCIAL_NAME_COLUMN_ID || columnId === FINANCIAL_ACTIONS_COLUMN_ID) {
+      if (columnId === FINANCIAL_NAME_COLUMN_ID) {
         return true;
       }
       return visibility[columnId] !== false;

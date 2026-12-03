@@ -19,6 +19,7 @@ const METRICS_PANEL_LEVELS = new Set<CostManagementLevel>([
   "client",
   "contract",
   "product",
+  "background_check_model",
   "deductible",
 ]);
 

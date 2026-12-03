@@ -5,6 +5,27 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 const VIEWPORT_GUTTER_PX = 48;
 const MAX_WIDTH_RATIO = 0.88;
 
+export const FINANCIAL_TABLE_SCROLL_ROOT_ATTR = "data-financial-table-scroll-root";
+
+/** Scroll horizontal principal da tabela GF (só o nível raiz cria overflow). */
+export function findFinancialTableScrollRoot(anchor: HTMLElement | null): HTMLElement | null {
+  if (!anchor) return null;
+  const section = anchor.closest(".financial-analytics-table");
+  const markedRoot = section?.querySelector(`[${FINANCIAL_TABLE_SCROLL_ROOT_ATTR}]`);
+  if (markedRoot instanceof HTMLElement && markedRoot.contains(anchor)) {
+    return markedRoot;
+  }
+  let node: HTMLElement | null = anchor.parentElement;
+  while (node) {
+    const style = getComputedStyle(node);
+    if (/(auto|scroll)/.test(style.overflowX) || /(auto|scroll)/.test(style.overflow)) {
+      return node;
+    }
+    node = node.parentElement;
+  }
+  return null;
+}
+
 /** Limita o bloco de métricas à largura visível da janela dentro de tabelas com scroll horizontal. */
 export function FinancialMetricsViewportFrame({
   children,
@@ -24,10 +45,15 @@ export function FinancialMetricsViewportFrame({
         setWidthPx(Math.max(280, viewportWidth - VIEWPORT_GUTTER_PX * 2));
         return;
       }
-      const left = anchor.getBoundingClientRect().left;
-      const available = viewportWidth - Math.max(left, 0) - VIEWPORT_GUTTER_PX;
-      const capped = Math.min(available, viewportWidth - VIEWPORT_GUTTER_PX * 2);
-      setWidthPx(Math.max(280, Math.round(capped * MAX_WIDTH_RATIO) + 150));
+      const scrollRoot = findFinancialTableScrollRoot(anchor);
+      const visibleWidth = scrollRoot
+        ? scrollRoot.getBoundingClientRect().width
+        : viewportWidth;
+      const available = Math.min(
+        visibleWidth - VIEWPORT_GUTTER_PX,
+        viewportWidth - VIEWPORT_GUTTER_PX * 2,
+      );
+      setWidthPx(Math.max(280, Math.round(available * MAX_WIDTH_RATIO)));
     };
 
     measure();
@@ -36,10 +62,13 @@ export function FinancialMetricsViewportFrame({
     window.addEventListener("scroll", measure, true);
     const observer =
       typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    if (observer && anchorRef.current) {
-      observer.observe(anchorRef.current);
-      const scrollRoot = anchorRef.current.closest(".overflow-x-auto");
-      if (scrollRoot instanceof Element) observer.observe(scrollRoot);
+    const anchor = anchorRef.current;
+    if (observer && anchor) {
+      observer.observe(anchor);
+      const scrollRoot = findFinancialTableScrollRoot(anchor);
+      if (scrollRoot instanceof Element) {
+        observer.observe(scrollRoot);
+      }
     }
     return () => {
       cancelAnimationFrame(frame);

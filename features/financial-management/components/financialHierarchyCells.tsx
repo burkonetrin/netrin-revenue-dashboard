@@ -2,8 +2,12 @@
 
 import { FaturadoWithBadge } from "@/components/clientes-mock-hero/FaturadoCell";
 import { FranchisePopover } from "@/components/clientes-mock-hero/FranchisePopover";
+import { HealthChip } from "@/components/clientes-mock-hero/MockChips";
 import { FinancialMetricInfoTooltip } from "./FinancialMetricInfoTooltip";
-import type { InvoiceStatusKey } from "@/clientesDashboardMockData";
+import {
+  consumptionHealthFromPct,
+  type InvoiceStatusKey,
+} from "@/clientesDashboardMockData";
 import type { MockFranchise } from "@/clientesDashboardMockData";
 import {
   fmt,
@@ -152,6 +156,26 @@ export function buildMockFranchiseForFinancialRow(
 
 export function FinancialFranchiseDetailsCell({ row }: { row: FinancialTableRow }) {
   return <FranchisePopover franchise={buildMockFranchiseForFinancialRow(row)} noRenew />;
+}
+
+export function FinancialFranchiseConsumptionCell({ row }: { row: FinancialTableRow }) {
+  const usado = row.context?.consUsed;
+  const lim = row.context?.consLim;
+  if (usado == null || lim == null || lim <= 0) return <>—</>;
+  const cons = Math.min(999, Math.round((usado / lim) * 100));
+  const health = consumptionHealthFromPct(cons);
+
+  return (
+    <div>
+      <div className="flex items-center gap-2 flex-nowrap">
+        <span className="text-xs text-default-700">{cons}%</span>
+        <HealthChip health={health} />
+      </div>
+      <div className={`${clientHierarchyTableDescriptionClassName} tabular-nums`}>
+        {usado.toLocaleString("pt-BR")} de {lim.toLocaleString("pt-BR")}
+      </div>
+    </div>
+  );
 }
 
 export function FinancialFranchiseValorCell({ row }: { row: FinancialTableRow }) {

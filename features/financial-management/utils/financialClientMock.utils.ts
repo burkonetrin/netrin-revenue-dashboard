@@ -4,15 +4,10 @@ import {
   type InvoiceStatusKey,
   type MockClient,
 } from "@/clientesDashboardMockData";
+import { ensureClientListInvoiceStatusForMockClient } from "@/features/clients/store/client-list-invoice-status.store";
 import type { FinancialTableRow } from "../components/financialAnalyticsTable.helpers";
 
-const GF_CLIENT_STATUS_ROTATION: InvoiceStatusKey[] = [
-  "fatura_fechada",
-  "aberta",
-  "pago_total",
-  "pago_parcial",
-  "enviada_faturar",
-];
+const GF_CLIENT_FATURA_STATUSES: InvoiceStatusKey[] = ["fatura_fechada", "aberta"];
 
 function hashSeed(value: string): number {
   let hash = 0;
@@ -40,9 +35,10 @@ export function buildFinancialRowMockClient(row: FinancialTableRow): MockClient 
     context?.faturado ??
     (Number.isFinite(Number(row.metrics.revenue)) ? Number(row.metrics.revenue) : 280_000 + seed * 12_000);
   const productCount = context?.productsCount ?? Math.min(3, 1 + (seed % 3));
-  const faturaStatus = context?.faturaStatus ?? GF_CLIENT_STATUS_ROTATION[seed % GF_CLIENT_STATUS_ROTATION.length];
+  const faturaStatus =
+    context?.faturaStatus ?? GF_CLIENT_FATURA_STATUSES[seed % GF_CLIENT_FATURA_STATUSES.length];
 
-  return {
+  const syntheticClient: MockClient = {
     id,
     nome: row.entity.label,
     cnpj: context?.cnpj ?? "00.000.000/0001-91",
@@ -62,4 +58,8 @@ export function buildFinancialRowMockClient(row: FinancialTableRow): MockClient 
     valorPagoParcial: faturaStatus === "pago_parcial" ? Math.round(fat * 0.45) : undefined,
     nfe: [],
   };
+  ensureClientListInvoiceStatusForMockClient(syntheticClient, {
+    preferBillingActions: true,
+  });
+  return syntheticClient;
 }

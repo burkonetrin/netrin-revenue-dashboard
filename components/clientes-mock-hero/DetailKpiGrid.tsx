@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Chip } from "@heroui/react";
 import {
   DETAIL_KPIS,
@@ -51,20 +52,21 @@ function Total12FranchisesTooltip({
 export function HierarchyDetailKpiCards({
   items,
   narrowCards = false,
+  wrapperClassName,
+  trailing,
 }: {
   items: MockDetailKpi[];
   /** Cards mais estreitos (Gestão Financeira); o gap entre cards permanece o mesmo. */
   narrowCards?: boolean;
+  wrapperClassName?: string;
+  trailing?: ReactNode;
 }) {
-  if (items.length === 0) return null;
+  if (items.length === 0 && !trailing) return null;
+  const layoutClass = narrowCards
+    ? "flex flex-wrap gap-2.5"
+    : "grid grid-cols-2 gap-2.5 md:grid-cols-4 xl:grid-cols-5";
   return (
-    <div
-      className={
-        narrowCards
-          ? "mb-5 flex flex-wrap gap-2.5"
-          : "mb-5 grid grid-cols-2 gap-2.5 md:grid-cols-4 xl:grid-cols-5"
-      }
-    >
+    <div className={wrapperClassName ?? `mb-5 ${layoutClass}`}>
       {items.map((k) => {
         const infoTooltipProps = narrowCards ? FINANCIAL_METRIC_INFO_TOOLTIP : {};
         const val = k.pct ? `${k.c}%` : fmtDetail(k.c);
@@ -135,6 +137,7 @@ export function HierarchyDetailKpiCards({
           </div>
         );
       })}
+      {trailing}
     </div>
   );
 }

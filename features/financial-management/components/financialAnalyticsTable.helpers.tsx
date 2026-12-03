@@ -4,13 +4,14 @@ import { FinancialMetricInfoTooltip } from "./FinancialMetricInfoTooltip";
 import {
   FinancialClientActionsCell,
   FinancialClientBillableCell,
+  FinancialClientConsumptionCell,
   FinancialClientRevenueCell,
 } from "./FinancialClientTableCells";
-import { clientHierarchyTableHeadCellCenterClass } from "@/shared/styles/tableClassNames";
 import { MonthlyCompositionTooltipContent } from "@/shared/components/MonthlyCompositionTooltipContent";
 import type { ColumnConfig } from "@/shared/components/DynamicTable/types";
 import {
   FinancialContractNameCell,
+  FinancialFranchiseConsumptionCell,
   FinancialFranchiseDetailsCell,
   FinancialFranchiseExcedenteCell,
   FinancialFranchiseNameCell,
@@ -234,67 +235,56 @@ export function MetricValue({
     </span>
   );
 
-  const hasTrailingIcons =
-    hasManualInvoiceRevenue || hasWorkflowSplitTooltip || showPrimaryComposition;
-
   return (
     <div className="w-full min-w-0 text-xs text-default-700">
-      <div className="flex w-full items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 flex-nowrap items-center gap-1">
-            <span className="whitespace-nowrap">{formatted ?? "—"}</span>
-            {showVariation && presentation !== "hidden" ? (
-              <span
-                className={`inline-flex shrink-0 items-center gap-0.5 text-xs whitespace-nowrap ${presentation === "increase" ? "text-success-600" : "text-danger-500"}`}
-              >
-                {presentation === "increase" ? (
-                  <TrendingUp size={14} aria-hidden />
-                ) : (
-                  <TrendingDown size={14} aria-hidden />
-                )}
-                {formatPercent(variation ?? null)}
-              </span>
-            ) : null}
-          </div>
-          {secondaryFormatted ? (
-            <span className={hierarchyCellSublineClass}>
-              {secondaryFormatted}
-              {secondaryKind === "currency" ? " un." : ""}
-            </span>
-          ) : null}
-          {footnote ? <div className="mt-0.5 whitespace-nowrap">{footnote}</div> : null}
-        </div>
-        {hasTrailingIcons ? (
-          <div className="ml-auto flex shrink-0 items-center justify-end gap-1 self-start">
-            {hasManualInvoiceRevenue
-              ? metricInfoTooltip(
-                  `Faturas manuais incluídas na receita: ${formatCurrency(String(manualInvoiceRevenue))}`,
-                  manualInvoiceTooltipLabel ?? "Informações sobre faturas manuais",
-                )
-              : null}
-            {hasWorkflowSplitTooltip
-              ? metricInfoTooltip(
-                  <FinancialWorkflowSplitTooltipContent
-                    metricKey={workflowMetricKey!}
-                    kind={kind}
-                    withWorkflow={workflowSplit!.withWorkflow}
-                    withoutWorkflow={workflowSplit!.withoutWorkflow}
-                  />,
-                  "Com Workflow e Sem Workflow",
-                )
-              : null}
-            {showPrimaryComposition ? (
-              <MetricMonthlyCompositionIcon
-                value={value}
-                referenceMonth={referenceMonth}
-                entityLabel={entityLabel}
-                metricKey={primaryCompositionMetricKey!}
+      <div className="flex min-w-0 flex-nowrap items-center gap-1">
+        <span className="whitespace-nowrap">{formatted ?? "—"}</span>
+        {hasManualInvoiceRevenue
+          ? metricInfoTooltip(
+              `Faturas manuais incluídas na receita: ${formatCurrency(String(manualInvoiceRevenue))}`,
+              manualInvoiceTooltipLabel ?? "Informações sobre faturas manuais",
+            )
+          : null}
+        {hasWorkflowSplitTooltip
+          ? metricInfoTooltip(
+              <FinancialWorkflowSplitTooltipContent
+                metricKey={workflowMetricKey!}
                 kind={kind}
-              />
-            ) : null}
-          </div>
+                withWorkflow={workflowSplit!.withWorkflow}
+                withoutWorkflow={workflowSplit!.withoutWorkflow}
+              />,
+              "Com Workflow e Sem Workflow",
+            )
+          : null}
+        {showPrimaryComposition ? (
+          <MetricMonthlyCompositionIcon
+            value={value}
+            referenceMonth={referenceMonth}
+            entityLabel={entityLabel}
+            metricKey={primaryCompositionMetricKey!}
+            kind={kind}
+          />
+        ) : null}
+        {showVariation && presentation !== "hidden" ? (
+          <span
+            className={`inline-flex shrink-0 items-center gap-0.5 text-xs whitespace-nowrap ${presentation === "increase" ? "text-success-600" : "text-danger-500"}`}
+          >
+            {presentation === "increase" ? (
+              <TrendingUp size={14} aria-hidden />
+            ) : (
+              <TrendingDown size={14} aria-hidden />
+            )}
+            {formatPercent(variation ?? null)}
+          </span>
         ) : null}
       </div>
+      {secondaryFormatted ? (
+        <span className={hierarchyCellSublineClass}>
+          {secondaryFormatted}
+          {secondaryKind === "currency" ? " un." : ""}
+        </span>
+      ) : null}
+      {footnote ? <div className="mt-0.5 whitespace-nowrap">{footnote}</div> : null}
     </div>
   );
 }
@@ -311,6 +301,20 @@ const mockHierarchyCellClass =
 const mockHierarchyCellClassCenter = `${mockHierarchyCellClass} text-center`;
 
 export type FinancialCompetenceRange = { from: string; to: string };
+
+function dedupeFinancialColumnsById(
+  columns: ColumnConfig<FinancialTableRow>[],
+): ColumnConfig<FinancialTableRow>[] {
+  const seen = new Set<string>();
+  return columns.filter((column) => {
+    const id = String(column.id);
+    if (seen.has(id)) {
+      return false;
+    }
+    seen.add(id);
+    return true;
+  });
+}
 
 function FinancialCompetenceCell({
   referenceMonth,
@@ -555,6 +559,8 @@ export function getFinancialColumns(
   referenceMonth: string,
   competenceRange: FinancialCompetenceRange,
 ): ColumnConfig<FinancialTableRow>[] {
+  const showWorkflowSplitInMetrics =
+    level !== "deductible" && level !== "workflow_child_deductible";
   const metric = (
     label: string,
     key: keyof CostManagementMetrics,
@@ -586,7 +592,7 @@ export function getFinancialColumns(
             }
             manualInvoiceRevenue={key === "revenue" ? row.metrics.manualInvoiceRevenue : null}
             manualInvoiceTooltipLabel={`Informações sobre faturas manuais incluídas na receita de ${row.entity.label}`}
-            workflowSplit={row.workflowSplit}
+            workflowSplit={showWorkflowSplitInMetrics ? row.workflowSplit : undefined}
             workflowMetricKey={keyName}
             referenceMonth={referenceMonth}
             entityLabel={row.entity.label}
@@ -625,6 +631,14 @@ export function getFinancialColumns(
         "count",
       ),
       metric("Cache", "cacheConsultations", "cacheConsultationsVariationPercent", "count"),
+      {
+        id: "franchiseConsumption",
+        label: "Consumo",
+        align: "start",
+        headerClassName: gfHierarchyHeaderClass(),
+        cellClassName: mockHierarchyCellClass,
+        render: (_, row) => <FinancialFranchiseConsumptionCell row={row} />,
+      },
       deductibleDetailsColumn(),
     ];
   }
@@ -687,11 +701,20 @@ export function getFinancialColumns(
       ),
   };
 
+  const clientConsumptionColumn: ColumnConfig<FinancialTableRow> = {
+    id: "clientConsumption",
+    label: "Consumo",
+    align: "start",
+    cellClassName: "text-left align-top whitespace-nowrap",
+    render: (_, row) =>
+      isManualInvoiceRow(row) ? null : <FinancialClientConsumptionCell row={row} />,
+  };
+
   const clientActionsColumn: ColumnConfig<FinancialTableRow> = {
     id: "actions",
     label: "Ações",
     align: "center",
-    headerClassName: `${clientHierarchyTableHeadCellCenterClass} w-14`,
+    headerClassName: gfHierarchyHeaderClass("w-14"),
     cellClassName: mockHierarchyCellClassCenter,
     render: (_, row) => <FinancialClientActionsCell row={row} />,
   };
@@ -705,13 +728,14 @@ export function getFinancialColumns(
           ...sharedMetricColumns.slice(1, 3),
           clientBillableColumn,
           ...sharedMetricColumns.slice(3),
+          clientConsumptionColumn,
           clientActionsColumn,
         ]
       : [
           ...leadingColumns,
           metric("Custo", "cost", "costVariationPercent", "currency", "unitCost"),
           metric("Receita", "revenue", "revenueVariationPercent", "currency", "unitRevenue"),
-          ...sharedMetricColumns.slice(1),
+          ...sharedMetricColumns.slice(1, 3),
           metric(
             "Consultas bilhetadas",
             "billableConsultations",
@@ -723,7 +747,7 @@ export function getFinancialColumns(
   if (level === "data_source") {
     columns.splice(leadingColumns.length, 0, metric("Custo de referência", "defaultCost", undefined, "currency4"));
   }
-  return columns;
+  return dedupeFinancialColumnsById(columns);
 }
 
 export function getProjectsManualColumns(): ColumnConfig<FinancialTableRow>[] {

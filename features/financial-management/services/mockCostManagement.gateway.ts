@@ -466,6 +466,11 @@ function filterRows(rows: CostManagementRow[], search: string) {
   return rows.filter((row) => row.entity.label.toLowerCase().includes(term));
 }
 
+function filterInactiveRows(rows: CostManagementRow[], query: CostManagementQuery) {
+  if (query.showInactive) return rows;
+  return rows.filter((row) => row.context?.statusActive !== false);
+}
+
 function sortRows(rows: CostManagementRow[], query: CostManagementQuery) {
   if (!query.sortBy) return rows;
 
@@ -599,7 +604,10 @@ export const mockCostManagementGateway = {
 
     const { level, nextLevel } = resolveLevel(query);
     const rows = getRowsForLevel(level, nextLevel, query);
-    const sortedRows = sortRows(filterRows(rows, query.search), query);
+    const sortedRows = sortRows(
+      filterRows(filterInactiveRows(rows, query), query.search),
+      query,
+    );
 
     return {
       level,

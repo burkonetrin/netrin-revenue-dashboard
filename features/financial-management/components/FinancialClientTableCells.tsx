@@ -4,8 +4,7 @@ import {
   ClientConsumptionChipsBelow,
   ClientFaturaChipsBelow,
 } from "@/components/clientes-mock-hero/ClientListMetricCells";
-import { RowActionsDropdown } from "@/components/clientes-mock-hero/RowActionsDropdown";
-import { clientRowActionsMenu } from "@/clientesDashboardMockFormat";
+import { ClientRowActionsWithModals } from "@/components/clientes-mock-hero/ClientRowActionsWithModals";
 import { resolveClientListInvoiceStatus } from "@/features/clients/utils/client-list-invoice-display.utils";
 import { buildFinancialRowMockClient } from "../utils/financialClientMock.utils";
 import { MetricValue, type FinancialTableRow } from "./financialAnalyticsTable.helpers";
@@ -19,8 +18,6 @@ export function FinancialClientBillableCell({
   showVariations: boolean;
   referenceMonth: string;
 }) {
-  const mockClient = buildFinancialRowMockClient(row);
-
   return (
     <div>
       <MetricValue
@@ -34,9 +31,13 @@ export function FinancialClientBillableCell({
         workflowSplit={row.workflowSplit}
         workflowMetricKey="billableConsultations"
       />
-      <ClientConsumptionChipsBelow client={mockClient} />
     </div>
   );
+}
+
+export function FinancialClientConsumptionCell({ row }: { row: FinancialTableRow }) {
+  const mockClient = buildFinancialRowMockClient(row);
+  return <ClientConsumptionChipsBelow client={mockClient} />;
 }
 
 export function FinancialClientRevenueCell({
@@ -75,15 +76,18 @@ export function FinancialClientRevenueCell({
   );
 }
 
+const FINANCIAL_CLIENT_ROW_ACTIONS_OMIT = ["Ver pagamento excedente"] as const;
+
 export function FinancialClientActionsCell({ row }: { row: FinancialTableRow }) {
   const mockClient = buildFinancialRowMockClient(row);
 
   return (
-    <div className="flex justify-center" onClick={(event) => event.stopPropagation()}>
-      <RowActionsDropdown
-        menu={clientRowActionsMenu(mockClient)}
-        ariaLabel="Ações do cliente"
-      />
-    </div>
+    <ClientRowActionsWithModals
+      client={mockClient}
+      menuOptions={{
+        omitActionLabels: [...FINANCIAL_CLIENT_ROW_ACTIONS_OMIT],
+        alwaysShowBillingActions: true,
+      }}
+    />
   );
 }

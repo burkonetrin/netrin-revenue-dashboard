@@ -1,6 +1,7 @@
 "use client";
 
 import { HierarchyDetailKpiCards } from "@/components/clientes-mock-hero/DetailKpiGrid";
+import type { ReactNode } from "react";
 import type { CostManagementLevel, CostManagementRow } from "../types/costManagement.types";
 import { buildHierarchyKpisFromContext } from "../utils/financialHierarchyKpi.utils";
 
@@ -16,15 +17,27 @@ export function FinancialHierarchyKpiGrid({
   row,
   parentLevel,
   referenceMonth,
+  kpiWrapperClassName,
+  trailing,
 }: {
   row: CostManagementRow;
   parentLevel: CostManagementLevel;
   referenceMonth: string;
+  kpiWrapperClassName?: string;
+  trailing?: ReactNode;
 }) {
   if (!KPI_ON_EXPAND_LEVELS.has(parentLevel)) return null;
   const items = buildHierarchyKpisFromContext(row.context, {
     includeDiscounts: parentLevel === "client",
     referenceMonth,
   });
-  return <HierarchyDetailKpiCards items={items} narrowCards />;
+  if (items.length === 0 && !trailing) return null;
+  return (
+    <HierarchyDetailKpiCards
+      items={items}
+      narrowCards
+      wrapperClassName={kpiWrapperClassName}
+      trailing={trailing}
+    />
+  );
 }

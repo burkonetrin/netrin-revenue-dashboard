@@ -51,14 +51,7 @@ export function buildFinancialRowContext(
         consUsed,
         consLim,
         faturado: 310_000 + seed * 41_000,
-        faturaStatus:
-          seed % 5 === 0
-            ? "aberta"
-            : seed % 4 === 0
-              ? "pago_parcial"
-              : seed % 3 === 0
-                ? "pago_total"
-                : "fatura_fechada",
+        faturaStatus: seed % 2 === 0 ? "aberta" : "fatura_fechada",
         discountValue: 55_000 + seed * 5_000,
         discountSaldoRemanescente: 14_500 + seed * 200,
         discountBreakdown: [

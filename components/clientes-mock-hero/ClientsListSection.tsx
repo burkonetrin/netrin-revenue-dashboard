@@ -13,11 +13,8 @@ import {
   type ClientHealthKey,
   type MockClient,
 } from "../../clientesDashboardMockData";
-import {
-  clientRowActionsMenu,
-  fmt,
-  mockClientLtv,
-} from "../../clientesDashboardMockFormat";
+import { fmt, mockClientLtv } from "../../clientesDashboardMockFormat";
+import { ClientRowActionsWithModals } from "./ClientRowActionsWithModals";
 import { ClientConsumptionCell, ClientFaturaCell } from "./ClientListMetricCells";
 import type { FilterDrawerStatus } from "./ClientesFilterDrawer";
 import { ContractsTableMock } from "./ContractsTableMock";
@@ -25,7 +22,6 @@ import { DetailKpiGrid } from "./DetailKpiGrid";
 import { ClientStatusChip } from "./MockChips";
 import { MockInfoTooltip } from "./MockInfoTooltip";
 import { TOOLTIP_TITLE_CLASS } from "@/shared/constants/tooltip.constants";
-import { RowActionsDropdown } from "./RowActionsDropdown";
 import {
   clientHierarchySortableTableHeadCellClass,
   clientHierarchyTableDescriptionClassName,
@@ -35,13 +31,7 @@ import {
 } from "@/shared/styles/tableClassNames";
 import { TableExpandButton } from "./TableExpandButton";
 import {
-  ClientWorkflowSidebars,
-  clientActionToWorkflowKind,
-  type ClientWorkflowKind,
-} from "./ClientWorkflowSidebars";
-import {
   BillingBillClientsConfirmModal,
-  BillingBillSingleClientConfirmModal,
   BillingBulkCloseConfirmModal,
 } from "@/features/billing/components/BillingListConfirmModals";
 import { useBillingInvoiceStatusStore } from "@/features/billing/store/billing-invoice-status.store";
@@ -50,8 +40,6 @@ import { getCurrentMonth } from "@/features/billing/utils/billing-list.utils";
 import { formatBillingCompetence } from "@/features/billing/utils/billing.utils";
 import {
   isClientListCloseEligible,
-  isClientListCloseToggleEligible,
-  isClientListBillEligible,
   useClientListInvoiceStatusStore,
 } from "@/features/clients/store/client-list-invoice-status.store";
 import { resolveClientListInvoiceStatus } from "@/features/clients/utils/client-list-invoice-display.utils";
@@ -154,24 +142,15 @@ export function ClientsListSection({
     key: null,
     dir: "desc",
   });
-  const [workflowClient, setWorkflowClient] = useState<MockClient | null>(
-    null,
-  );
-  const [workflowKind, setWorkflowKind] = useState<ClientWorkflowKind | null>(
-    null,
-  );
   const [selectedClientIds, setSelectedClientIds] = useState<Set<string>>(
     () => new Set(),
   );
   const [isBulkCloseModalOpen, setIsBulkCloseModalOpen] = useState(false);
   const [isBillClientsModalOpen, setIsBillClientsModalOpen] = useState(false);
-  const [billSingleClient, setBillSingleClient] = useState<MockClient | null>(null);
   const [isNewClientDrawerOpen, setIsNewClientDrawerOpen] = useState(false);
 
   const statusRevision = useClientListInvoiceStatusStore((state) => state.revision);
   const closeManyClients = useClientListInvoiceStatusStore((state) => state.closeMany);
-  const setClientClosed = useClientListInvoiceStatusStore((state) => state.setClosed);
-  const billSingleClientInvoice = useClientListInvoiceStatusStore((state) => state.billClient);
   const billingStatusRevision = useBillingInvoiceStatusStore((state) => state.byKey);
   const billClientsClosedInCompetence = useBillingInvoiceStatusStore(
     (state) => state.billClientsClosedInCompetence,
@@ -183,34 +162,14 @@ export function ClientsListSection({
     return getBillClientsBatchPreview(currentCompetence);
   }, [currentCompetence, billingStatusRevision]);
 
-  const openWorkflowForClient = (client: MockClient, action: string) => {
-    if (action === "Aprovar para faturamento" || action === "Reabrir conferência") {
-      if (!isClientListCloseToggleEligible(client.id)) return;
-      const state = useClientListInvoiceStatusStore.getState().getState(client.id);
-      setClientClosed(client.id, state.status !== "fatura_fechada");
-      setSelectedClientIds((prev) => {
-        if (!prev.has(client.id)) return prev;
-        const next = new Set(prev);
-        next.delete(client.id);
-        return next;
-      });
-      return;
-    }
-    if (action === "Faturar cliente") {
-      if (!isClientListBillEligible(client.id)) return;
-      setBillSingleClient(client);
-      return;
-    }
-    const kind = clientActionToWorkflowKind(action);
-    if (!kind) return;
-    setWorkflowClient(client);
-    setWorkflowKind(kind);
-  };
-
-  const closeWorkflow = () => {
-    setWorkflowClient(null);
-    setWorkflowKind(null);
-  };
+  const clearRowSelection = useCallback((clientId: string) => {
+    setSelectedClientIds((prev) => {
+      if (!prev.has(clientId)) return prev;
+      const next = new Set(prev);
+      next.delete(clientId);
+      return next;
+    });
+  }, []);
 
   const list = useMemo(
     () =>
@@ -463,12 +422,9 @@ export function ClientsListSection({
                       className="px-4 py-3.5 border-b border-zinc-100 align-top text-center"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <RowActionsDropdown
-                        menu={clientRowActionsMenu(c)}
-                        ariaLabel="Ações do cliente"
-                        onSelectAction={(action) =>
-                          openWorkflowForClient(c, action)
-                        }
+                      <ClientRowActionsWithModals
+                        client={c}
+                        onClearRowSelection={clearRowSelection}
                       />
                     </td>
                     <td className="px-4 py-3.5 border-b border-zinc-100 align-top text-center">
@@ -516,11 +472,6 @@ export function ClientsListSection({
           </tbody>
         </table>
       </div>
-      <ClientWorkflowSidebars
-        client={workflowClient}
-        kind={workflowKind}
-        onClose={closeWorkflow}
-      />
       <BillingBulkCloseConfirmModal
         isOpen={isBulkCloseModalOpen}
         selectedCount={selectedCount}
@@ -538,15 +489,6 @@ export function ClientsListSection({
         onConfirm={() => {
           billClientsClosedInCompetence(currentCompetence);
           setIsBillClientsModalOpen(false);
-        }}
-      />
-      <BillingBillSingleClientConfirmModal
-        isOpen={billSingleClient != null}
-        onClose={() => setBillSingleClient(null)}
-        onConfirm={() => {
-          if (!billSingleClient) return;
-          billSingleClientInvoice(billSingleClient.id);
-          setBillSingleClient(null);
         }}
       />
       <NewClientDrawer

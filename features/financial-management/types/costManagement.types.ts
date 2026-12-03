@@ -158,6 +158,7 @@ export interface CostManagementQuery {
   };
   search: string;
   costType?: "reference" | "real";
+  showInactive?: boolean;
   sortBy?: string;
   sortDirection?: "asc" | "desc";
 }
@@ -174,5 +175,6 @@ export function createInitialCostManagementQuery(now = new Date()): CostManageme
     tagIds: [],
     search: "",
     costType: "reference",
+    showInactive: false,
   };
 }

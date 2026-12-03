@@ -21,8 +21,8 @@ function consumoLine(
   health?: MockClient["s"],
 ) {
   return (
-    <div className="flex items-center gap-2 flex-nowrap mt-0.5 text-xs text-zinc-700">
-      <span>
+    <div className="mt-0.5 flex flex-nowrap items-center gap-2 text-xs text-zinc-700">
+      <span className="whitespace-nowrap tabular-nums">
         {usado.toLocaleString("pt-BR")} de {lim.toLocaleString("pt-BR")}
       </span>
       <span>{cons}%</span>
@@ -139,9 +139,7 @@ export function ClientConsumptionChipsBelow({ client }: { client: MockClient }) 
           <span className="text-xs text-default-700">{primary.cons}%</span>
           <HealthChip health={primary.health} />
         </div>
-        <div className={clientHierarchyTableDescriptionClassName}>
-          {primary.usado.toLocaleString("pt-BR")} de {primary.lim.toLocaleString("pt-BR")}
-        </div>
+        <ConsumptionRangeLine usado={primary.usado} lim={primary.lim} />
       </div>
       {extraCount > 0 ? (
         <ClientListOverflowChip
@@ -150,6 +148,14 @@ export function ClientConsumptionChipsBelow({ client }: { client: MockClient }) 
           content={tooltip}
         />
       ) : null}
+    </div>
+  );
+}
+
+function ConsumptionRangeLine({ usado, lim }: { usado: number; lim: number }) {
+  return (
+    <div className={`${clientHierarchyTableDescriptionClassName} tabular-nums`}>
+      {usado.toLocaleString("pt-BR")} de {lim.toLocaleString("pt-BR")}
     </div>
   );
 }

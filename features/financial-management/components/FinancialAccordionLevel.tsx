@@ -12,16 +12,7 @@ import {
   isManualInvoiceRow,
 } from "../utils/financialAccordion";
 import { FinancialAnalyticsTable } from "./FinancialAnalyticsTable";
-import { FinancialHierarchyKpiGrid } from "./FinancialHierarchyKpiGrid";
-import { FinancialHierarchyMetricsPanel } from "./FinancialHierarchyMetricsPanel";
-
-const KPI_ON_EXPAND_LEVELS = new Set<CostManagementLevel>([
-  "client",
-  "contract",
-  "product",
-  "background_check_model",
-  "deductible",
-]);
+import { FinancialHierarchyExpandDetails } from "./FinancialHierarchyExpandDetails";
 
 const levelLabels: Record<CostManagementLevel, string> = {
   client: "Clientes",
@@ -174,6 +165,7 @@ export function FinancialAccordionLevel({
         showVariations={showVariations}
         isLoading={panel.status === "loading"}
         panelMode
+        inheritHorizontalScroll={panelKey !== "root"}
         isProjectsManualList={isProjectsManualList}
         sortBy={sort.sortBy}
         sortDirection={sort.sortDirection}
@@ -196,21 +188,12 @@ export function FinancialAccordionLevel({
           if (row && !expanded) onClose(childKey(panelKey, result.level, row));
         }}
         expandedContent={(row) => (
-          <>
-            {KPI_ON_EXPAND_LEVELS.has(result.level) ? (
-              <FinancialHierarchyKpiGrid
-                row={row}
-                parentLevel={result.level}
-                referenceMonth={referenceMonth}
-              />
-            ) : null}
-            <FinancialHierarchyMetricsPanel
-              row={row}
-              parentLevel={result.level}
-              referenceMonth={referenceMonth}
-            />
-            {renderChild(row)}
-          </>
+          <FinancialHierarchyExpandDetails
+            row={row}
+            parentLevel={result.level}
+            referenceMonth={referenceMonth}
+            childContent={renderChild(row)}
+          />
         )}
         onBreadcrumbClick={() => undefined}
       />

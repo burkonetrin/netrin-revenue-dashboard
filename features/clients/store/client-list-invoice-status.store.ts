@@ -2,7 +2,7 @@
 
 import { addToast } from "@heroui/react";
 import { create } from "zustand";
-import { CLIENTS } from "@/clientesDashboardMockData";
+import { CLIENTS, type MockClient } from "@/clientesDashboardMockData";
 import type {
   BillingInvoiceStatusKey,
   BillingInvoiceStatusState,
@@ -14,15 +14,65 @@ import {
 
 type StatusMap = Record<string, BillingInvoiceStatusState>;
 
-function seedStatusForClient(clientId: string): BillingInvoiceStatusState {
-  const client = CLIENTS.find((row) => row.id === clientId);
-  if (client?.faturaStatus === "aberta") {
+function billingStatusFromClientFatura(
+  faturaStatus: MockClient["faturaStatus"] | undefined,
+): BillingInvoiceStatusState {
+  if (faturaStatus === "aberta") {
     return { status: "fatura_aberta" };
   }
-  if (client?.faturaStatus === "fatura_fechada") {
+  if (faturaStatus === "fatura_fechada") {
     return { status: "fatura_fechada" };
   }
   return { status: "faturado", closeCheckboxLocked: true };
+}
+
+function seedStatusForClient(clientId: string): BillingInvoiceStatusState {
+  const client = CLIENTS.find((row) => row.id === clientId);
+  return billingStatusFromClientFatura(client?.faturaStatus);
+}
+
+/** Garante status de conferência/faturamento para clientes sintéticos (ex.: Gestão Financeira). */
+export function ensureClientListInvoiceStatusForMockClient(
+  client: MockClient,
+  options?: { preferBillingActions?: boolean },
+): void {
+  const state = useClientListInvoiceStatusStore.getState();
+  const existing = state.byClientId[client.id];
+  const seededFromList = CLIENTS.find((row) => row.id === client.id);
+
+  if (existing && !options?.preferBillingActions) {
+    return;
+  }
+  if (!options?.preferBillingActions && seededFromList && !existing) {
+    return;
+  }
+
+  let next = billingStatusFromClientFatura(client.faturaStatus);
+  const effective =
+    existing ?? (seededFromList ? billingStatusFromClientFatura(seededFromList.faturaStatus) : next);
+
+  if (options?.preferBillingActions) {
+    const canToggle =
+      !effective.closeCheckboxLocked &&
+      (effective.status === "fatura_aberta" || effective.status === "fatura_fechada");
+    const canBill =
+      effective.status === "fatura_aberta" || effective.status === "fatura_fechada";
+    if (!canToggle || !canBill) {
+      next =
+        client.faturaStatus === "fatura_fechada"
+          ? { status: "fatura_fechada" }
+          : { status: "fatura_aberta" };
+    } else if (existing) {
+      return;
+    }
+  }
+
+  useClientListInvoiceStatusStore.setState((previous) => ({
+    byClientId: {
+      ...previous.byClientId,
+      [client.id]: next,
+    },
+  }));
 }
 
 interface ClientListInvoiceStatusStore {

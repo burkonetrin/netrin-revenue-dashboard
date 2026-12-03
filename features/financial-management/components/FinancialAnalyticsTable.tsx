@@ -12,6 +12,7 @@ import {
   FinancialColumnVisibilityMenu,
   useFinancialColumnVisibility,
 } from "./FinancialTableColumnVisibility";
+import { FINANCIAL_TABLE_SCROLL_ROOT_ATTR } from "./FinancialMetricsViewportFrame";
 import type {
   CostManagementBreadcrumb,
   CostManagementLevelResult,
@@ -46,6 +47,8 @@ interface FinancialAnalyticsTableProps {
   isRowExpanded?: (row: CostManagementRow) => boolean;
   expandedContent?: (row: CostManagementRow) => ReactNode;
   onExpandedChange?: (key: string | number, expanded: boolean) => void;
+  /** Tabelas aninhadas no acordeão usam o scroll horizontal do nível raiz. */
+  inheritHorizontalScroll?: boolean;
 }
 
 export function FinancialAnalyticsTable({
@@ -67,6 +70,7 @@ export function FinancialAnalyticsTable({
   isRowExpanded = () => false,
   expandedContent,
   onExpandedChange,
+  inheritHorizontalScroll = false,
 }: FinancialAnalyticsTableProps) {
   const rows = buildTableRows(result, !isProjectsManualList || result.rows.data.length > 0);
   const columns = isProjectsManualList
@@ -117,14 +121,16 @@ export function FinancialAnalyticsTable({
         ...column,
         ...(panelHeaderLabel ? { label: panelHeaderLabel } : {}),
         headerClassName:
-          column.id === "actions" || column.align === "center"
-            ? (column.headerClassName ?? "")
-            : `${column.headerClassName ?? ""} text-left`,
+          column.id === FINANCIAL_ACTIONS_COLUMN_ID
+            ? `${column.headerClassName ?? ""} text-center`.trim()
+            : column.align === "center"
+              ? (column.headerClassName ?? "")
+              : `${column.headerClassName ?? ""} text-left`,
         render: column.render,
       };
     });
     const visible = mapped.filter((column) => isColumnVisible(String(column.id)));
-    if (expandable || isProjectsManualList) {
+    if (expandable) {
       return visible;
     }
     const cacheColumnIndex = visible.findIndex((column) => String(column.id) === "cacheConsultations");
@@ -205,7 +211,12 @@ export function FinancialAnalyticsTable({
           <Spinner label="Carregando..." color="primary" />
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div
+          className={
+            inheritHorizontalScroll ? "min-w-0 overflow-x-visible" : "overflow-x-auto"
+          }
+          {...(inheritHorizontalScroll ? {} : { [FINANCIAL_TABLE_SCROLL_ROOT_ATTR]: "" })}
+        >
         <DynamicTable
           columns={tableColumns}
           data={rows}
