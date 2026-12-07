@@ -1118,6 +1118,7 @@ export const CONTRACTS_MOCK: MockContract[] = [
 
 export interface MockClientFranchiseConsumo {
   name: string;
+  product?: string;
   cons: number;
   usado: number;
   lim: number;
@@ -1187,9 +1188,11 @@ export function getClientFranchiseConsumptions(
   client: MockClient,
 ): MockClientFranchiseConsumo[] {
   if (client.prod < 2) {
+    const note = client.nfe[0];
     return [
       {
-        name: client.produtos[0] ?? client.nome,
+        name: note?.nome ?? "Franquia principal",
+        product: client.produtos[0],
         cons: client.cons,
         usado: client.usado,
         lim: client.lim,
@@ -1210,7 +1213,8 @@ export function getClientFranchiseConsumptions(
     const cons = lim > 0 ? Math.min(999, Math.round((usado / lim) * 100)) : 0;
     const note = client.nfe[index];
     rows.push({
-      name: note?.nome ?? client.produtos[index] ?? template.name,
+      name: note?.nome ?? template.name,
+      product: client.produtos[index] ?? template.product,
       cons,
       usado,
       lim,

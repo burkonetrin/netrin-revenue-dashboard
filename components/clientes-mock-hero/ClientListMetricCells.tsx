@@ -14,6 +14,14 @@ import { clientHierarchyTableDescriptionClassName } from "@/shared/styles/tableC
 
 const franchiseTooltipLabelClass = "m-0 text-xs font-medium text-zinc-800";
 
+function consumoTotalLine(usado: number, lim: number) {
+  return (
+    <p className="m-0 mt-0.5 text-xs tabular-nums text-zinc-700">
+      {usado.toLocaleString("pt-BR")} de {lim.toLocaleString("pt-BR")}
+    </p>
+  );
+}
+
 function consumoLine(
   usado: number,
   lim: number,
@@ -31,6 +39,20 @@ function consumoLine(
   );
 }
 
+function franchiseConsumoTooltipHeading(franchise: MockClientFranchiseConsumo) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <p className={`${franchiseTooltipLabelClass} shrink-0`}>{franchise.name}</p>
+      {franchise.product ? (
+        <>
+          <span className="h-3 w-px shrink-0 bg-zinc-200" aria-hidden />
+          <span className="text-xs text-zinc-500">{franchise.product}</span>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 function ClientFranchiseConsumptionTooltip({
   franchises,
 }: {
@@ -38,18 +60,16 @@ function ClientFranchiseConsumptionTooltip({
 }) {
   const totalUsado = franchises.reduce((sum, franchise) => sum + franchise.usado, 0);
   const totalLim = franchises.reduce((sum, franchise) => sum + franchise.lim, 0);
-  const totalCons =
-    totalLim > 0 ? Math.min(999, Math.round((totalUsado / totalLim) * 100)) : 0;
 
   return (
     <div>
       <p className={franchiseTooltipLabelClass}>Total de consumo</p>
-      {consumoLine(totalUsado, totalLim, totalCons)}
+      {consumoTotalLine(totalUsado, totalLim)}
       <div className="my-3 border-t border-zinc-200" role="separator" />
       <div className="flex flex-col gap-3">
         {franchises.map((franchise) => (
-          <div key={franchise.name}>
-            <p className={franchiseTooltipLabelClass}>{franchise.name}</p>
+          <div key={`${franchise.name}-${franchise.product ?? ""}`}>
+            {franchiseConsumoTooltipHeading(franchise)}
             {consumoLine(franchise.usado, franchise.lim, franchise.cons, franchise.health)}
           </div>
         ))}

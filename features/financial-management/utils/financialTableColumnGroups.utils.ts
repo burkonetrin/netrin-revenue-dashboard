@@ -16,7 +16,7 @@ const PANEL_SHORT_LABELS: Record<string, string> = {
   "Consultas bilhetadas": "Bilhetadas",
   "Consultas não bilhetadas": "Não bilhetadas",
   Contratado: "Contratado",
-  "Consumo total": "Consumo total",
+  "Consumo no período": "Consumo no período",
 };
 
 function panelColumnLabel(label: string): string {

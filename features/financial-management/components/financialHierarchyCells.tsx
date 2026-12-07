@@ -5,6 +5,7 @@ import { FranchisePopover } from "@/components/clientes-mock-hero/FranchisePopov
 import { ClientStatusChip, HealthChip } from "@/components/clientes-mock-hero/MockChips";
 import { mockFranchiseTypeShortLabel } from "@/clientesDashboardMockFormat";
 import { FinancialMetricInfoTooltip } from "./FinancialMetricInfoTooltip";
+import { FinancialMetricMonthlyCompositionIcon } from "./FinancialMetricMonthlyCompositionIcon";
 import {
   consumptionHealthFromPct,
   type InvoiceStatusKey,
@@ -173,7 +174,13 @@ export function FinancialFranchiseDetailsCell({ row }: { row: FinancialTableRow 
   return <FranchisePopover franchise={buildMockFranchiseForFinancialRow(row)} noRenew />;
 }
 
-export function FinancialFranchiseConsumptionCell({ row }: { row: FinancialTableRow }) {
+export function FinancialFranchiseConsumptionCell({
+  row,
+  referenceMonth,
+}: {
+  row: FinancialTableRow;
+  referenceMonth?: string;
+}) {
   const usado = row.context?.consUsed;
   const lim = row.context?.consLim;
   if (usado == null || lim == null || lim <= 0) return <>—</>;
@@ -186,8 +193,18 @@ export function FinancialFranchiseConsumptionCell({ row }: { row: FinancialTable
         <span className="text-xs text-default-700">{cons}%</span>
         <HealthChip health={health} />
       </div>
-      <div className={`${clientHierarchyTableDescriptionClassName} tabular-nums`}>
-        {usado.toLocaleString("pt-BR")} de {lim.toLocaleString("pt-BR")} consultas
+      <div className="inline-flex max-w-full flex-nowrap items-center gap-1.5">
+        <span className={`${clientHierarchyTableDescriptionClassName} tabular-nums`}>
+          {usado.toLocaleString("pt-BR")} de {lim.toLocaleString("pt-BR")} consultas
+        </span>
+        <FinancialMetricMonthlyCompositionIcon
+          value={usado}
+          referenceMonth={referenceMonth}
+          entityLabel={row.entity.label}
+          metricKey="franchisePeriodConsumption"
+          kind="count"
+          valueUnit="consultas"
+        />
       </div>
     </div>
   );

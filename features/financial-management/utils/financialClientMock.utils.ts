@@ -34,7 +34,10 @@ export function buildFinancialRowMockClient(row: FinancialTableRow): MockClient 
   const fat =
     context?.faturado ??
     (Number.isFinite(Number(row.metrics.revenue)) ? Number(row.metrics.revenue) : 280_000 + seed * 12_000);
-  const productCount = context?.productsCount ?? Math.min(3, 1 + (seed % 3));
+  const productsFromLabels = context?.productsLabels?.length ?? 0;
+  const productCount =
+    context?.productsCount ??
+    (productsFromLabels > 0 ? productsFromLabels : Math.min(3, 1 + (seed % 3)));
   const faturaStatus =
     context?.faturaStatus ?? GF_CLIENT_FATURA_STATUSES[seed % GF_CLIENT_FATURA_STATUSES.length];
 

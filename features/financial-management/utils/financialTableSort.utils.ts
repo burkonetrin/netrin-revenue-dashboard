@@ -70,6 +70,7 @@ export function financialTableSortNumericValue(
     case "franchiseConsumption":
       return franchiseConsumptionSortValue(row);
     case "clientConsumption":
+    case "contractConsumption":
       return clientConsumptionSortValue(row);
     default:
       return 0;

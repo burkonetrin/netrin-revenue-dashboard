@@ -1,5 +1,5 @@
 import { ClientStatusChip } from "@/components/clientes-mock-hero/MockChips";
-import { fmt, fmtDetail } from "@/clientesDashboardMockFormat";
+import { fmt } from "@/clientesDashboardMockFormat";
 import { FinancialMetricInfoTooltip } from "./FinancialMetricInfoTooltip";
 import {
   FinancialClientActionsCell,
@@ -8,7 +8,7 @@ import {
   FinancialClientInvoiceStatusCell,
   FinancialClientRevenueCell,
 } from "./FinancialClientTableCells";
-import { MonthlyCompositionTooltipContent } from "@/shared/components/MonthlyCompositionTooltipContent";
+import { FinancialMetricMonthlyCompositionIcon } from "./FinancialMetricMonthlyCompositionIcon";
 import type { ColumnConfig } from "@/shared/components/DynamicTable/types";
 import {
   FinancialContractNameCell,
@@ -44,16 +44,9 @@ import {
 } from "../utils/financialFormatters";
 import { FinancialWorkflowSplitTooltipContent } from "./FinancialWorkflowSplitTooltip";
 import {
-  buildMonthsComposition,
-  metricCompositionSeed,
-  type CompositionRoundMode,
-} from "../utils/metricCompositionMonths.utils";
-import {
   formatFinancialCompetenceShort,
   formatFinancialReferenceRangeLabel,
 } from "../utils/financialCompetenceLabel.utils";
-
-const METRIC_COMPOSITION_MONTH_COUNT = 3;
 
 export const financialLevelLabels: Record<CostManagementLevel, string> = {
   client: "Clientes",
@@ -100,66 +93,6 @@ const PRIMARY_MONTHLY_COMPOSITION_METRICS = new Set([
   "cacheConsultations",
   "defaultCost",
 ]);
-
-function parseMetricNumber(value: string | number | null | undefined): number | null {
-  if (value === null || value === undefined) return null;
-  const parsed = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
-function compositionRoundMode(
-  kind: "currency" | "currency4" | "count" | "percent" | "decimal",
-): CompositionRoundMode {
-  if (kind === "count" || kind === "currency") return "integer";
-  return "decimal";
-}
-
-function formatCompositionValue(
-  kind: "currency" | "currency4" | "count" | "percent" | "decimal",
-  value: number,
-): string {
-  if (kind === "count") return formatCount(value);
-  if (kind === "decimal") return formatDecimal(String(value)) ?? "—";
-  if (kind === "percent") return formatPercent(String(value)) ?? "—";
-  if (kind === "currency4") return formatCurrency4(String(value)) ?? "—";
-  return fmtDetail(value);
-}
-
-function MetricMonthlyCompositionIcon({
-  value,
-  referenceMonth,
-  entityLabel,
-  metricKey,
-  kind,
-}: {
-  value: string | number | null | undefined;
-  referenceMonth?: string;
-  entityLabel: string;
-  metricKey: string;
-  kind: "currency" | "currency4" | "count" | "percent" | "decimal";
-}) {
-  const total = parseMetricNumber(value);
-  if (!referenceMonth || total === null || total === 0) return null;
-
-  const lines = buildMonthsComposition(
-    total,
-    referenceMonth,
-    metricCompositionSeed(entityLabel, metricKey),
-    METRIC_COMPOSITION_MONTH_COUNT,
-    compositionRoundMode(kind),
-  );
-
-  return (
-    <FinancialMetricInfoTooltip
-      content={
-        <MonthlyCompositionTooltipContent
-          lines={lines}
-          formatValue={(lineValue) => formatCompositionValue(kind, lineValue)}
-        />
-      }
-    />
-  );
-}
 
 export function MetricValue({
   value,
@@ -260,7 +193,7 @@ export function MetricValue({
             )
           : null}
         {showPrimaryComposition ? (
-          <MetricMonthlyCompositionIcon
+          <FinancialMetricMonthlyCompositionIcon
             value={value}
             referenceMonth={referenceMonth}
             entityLabel={entityLabel}
@@ -459,6 +392,24 @@ function hierarchyTableStatusColumn(
   };
 }
 
+const CONSUMPTION_PERIOD_COLUMN_LABEL = "Consumo no período";
+
+function gfConsumptionTotalColumn(
+  id: string,
+  cellClassName: string,
+): ColumnConfig<FinancialTableRow> {
+  return {
+    id,
+    label: CONSUMPTION_PERIOD_COLUMN_LABEL,
+    align: "start",
+    headerClassName: gfHierarchyHeaderClass(),
+    cellClassName,
+    sortable: true,
+    render: (_, row) =>
+      isManualInvoiceRow(row) ? null : <FinancialClientConsumptionCell row={row} />,
+  };
+}
+
 function contractLevelColumns(
   referenceMonth: string,
   competenceRange: FinancialCompetenceRange,
@@ -491,18 +442,23 @@ function contractLevelColumns(
       render: (_, row) => <FinancialHierarchyMoneyCell value={row.context?.minimo} />,
     },
     ...ltvReferenceColumns(true, referenceMonth, competenceRange),
+    gfConsumptionTotalColumn("contractConsumption", mockHierarchyCellClass),
   ];
 }
 
-function deductibleFranchiseConsumptionColumn(): ColumnConfig<FinancialTableRow> {
+function deductibleFranchiseConsumptionColumn(
+  referenceMonth: string,
+): ColumnConfig<FinancialTableRow> {
   return {
     id: "franchiseConsumption",
-    label: "Consumo total",
+    label: CONSUMPTION_PERIOD_COLUMN_LABEL,
     align: "start",
     headerClassName: gfHierarchyHeaderClass(),
     cellClassName: mockHierarchyCellClass,
     sortable: true,
-    render: (_, row) => <FinancialFranchiseConsumptionCell row={row} />,
+    render: (_, row) => (
+      <FinancialFranchiseConsumptionCell row={row} referenceMonth={referenceMonth} />
+    ),
   };
 }
 
@@ -563,7 +519,7 @@ function deductibleLevelColumns(
       sortable: true,
       render: (_, row) => <FinancialFranchiseExcedenteCell context={row.context} />,
     },
-    deductibleFranchiseConsumptionColumn(),
+    deductibleFranchiseConsumptionColumn(referenceMonth),
   ];
 }
 
@@ -758,15 +714,10 @@ export function getFinancialColumns(
       ),
   };
 
-  const clientConsumptionColumn: ColumnConfig<FinancialTableRow> = {
-    id: "clientConsumption",
-    label: "Consumo total",
-    align: "start",
-    cellClassName: "text-left align-top whitespace-nowrap",
-    sortable: true,
-    render: (_, row) =>
-      isManualInvoiceRow(row) ? null : <FinancialClientConsumptionCell row={row} />,
-  };
+  const clientConsumptionColumn = gfConsumptionTotalColumn(
+    "clientConsumption",
+    "text-left align-top whitespace-nowrap",
+  );
 
   const clientActionsColumn: ColumnConfig<FinancialTableRow> = {
     id: "actions",

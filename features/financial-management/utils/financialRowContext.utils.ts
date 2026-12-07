@@ -60,11 +60,16 @@ export function buildFinancialRowContext(
         ],
       };
     }
-    case "contract":
+    case "contract": {
+      const consUsed = 62_000 + seed * 8_500;
+      const consLim = 95_000 + seed * 6_200;
       return {
         ...base,
         ...kpis,
         statusActive: index % 5 !== 4,
+        consUsed,
+        consLim,
+        productsCount: (seed % 3) + 1,
         productsLabels: ["Background Check", "IDV", "Workflow", "Consulta composta"].slice(
           0,
           (seed % 3) + 1,
@@ -84,6 +89,7 @@ export function buildFinancialRowContext(
                 : "fatura_fechada",
         franchisesExpandable: true,
       };
+    }
     case "product":
       return {
         ...base,
