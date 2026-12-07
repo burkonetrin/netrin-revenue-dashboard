@@ -48,6 +48,11 @@ interface FinancialAccordionLevelProps {
   competenceRange: { from: string; to: string };
 }
 
+function accordionPanelDepth(panelKey: string): number {
+  if (panelKey === "root") return 0;
+  return panelKey.split("/").length;
+}
+
 function childKey(panelKey: string, level: CostManagementLevel, row: CostManagementRow) {
   return buildFinancialAccordionPanelKey([
     ...(panelKey === "root"
@@ -155,8 +160,13 @@ export function FinancialAccordionLevel({
     );
   };
 
+  const panelDepth = accordionPanelDepth(panelKey);
+
   return (
-    <div data-panel-key={panelKey}>
+    <div
+      data-panel-key={panelKey}
+      className={panelDepth >= 1 ? "pr-0" : undefined}
+    >
       <FinancialAnalyticsTable
         result={visibleResult}
         referenceMonth={referenceMonth}
@@ -166,6 +176,7 @@ export function FinancialAccordionLevel({
         isLoading={panel.status === "loading"}
         panelMode
         inheritHorizontalScroll={panelKey !== "root"}
+        accordionPanelDepth={panelDepth}
         isProjectsManualList={isProjectsManualList}
         sortBy={sort.sortBy}
         sortDirection={sort.sortDirection}

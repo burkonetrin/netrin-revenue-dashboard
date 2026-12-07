@@ -1,8 +1,5 @@
-﻿import { Switch } from "@heroui/react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { FinancialMetricInfoTooltip } from "./FinancialMetricInfoTooltip";
-import { useState } from "react";
-import type { ReactNode } from "react";
 import type { CostManagementSummary } from "../types/costManagement.types";
 import {
   formatCount,
@@ -15,7 +12,7 @@ import {
 interface FinancialSummaryCardsProps {
   summary: CostManagementSummary | null;
   showVariations?: boolean;
-  headerEndContent?: ReactNode;
+  showTotals?: boolean;
 }
 
 interface SummaryCardDefinition {
@@ -44,9 +41,8 @@ function formatValue(
 export function FinancialSummaryCards({
   summary,
   showVariations = true,
-  headerEndContent,
+  showTotals = false,
 }: FinancialSummaryCardsProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
   const totals = summary?.totals;
   const cards: SummaryCardDefinition[] = summary && totals
     ? [
@@ -110,28 +106,15 @@ export function FinancialSummaryCards({
   ]
     : [];
 
+  if (!showTotals || !summary) return null;
+
   return (
-    <section aria-label="Resumo financeiro" className="space-y-3">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Switch
-          aria-label="Exibir valores totais"
-          size="sm"
-          isSelected={isExpanded}
-          isDisabled={!summary}
-          onValueChange={setIsExpanded}
-          classNames={{ label: "text-sm text-default-500" }}
-        >
-          Exibir valores totais
-        </Switch>
-        {headerEndContent}
+    <section aria-label="Resumo financeiro">
+      <div id="financial-summary-cards" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {cards.map((card) => (
+          <SummaryCard key={card.label} card={card} showVariation={showVariations} />
+        ))}
       </div>
-      {isExpanded && summary ? (
-        <div id="financial-summary-cards" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {cards.map((card) => (
-            <SummaryCard key={card.label} card={card} showVariation={showVariations} />
-          ))}
-        </div>
-      ) : null}
     </section>
   );
 }

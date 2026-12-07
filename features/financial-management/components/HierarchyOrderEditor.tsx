@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
@@ -6,6 +6,7 @@ import { Button } from "@heroui/react";
 import { ChevronRight, GripVertical } from "lucide-react";
 import type { ReactNode } from "react";
 import type { CostManagementHierarchyLevel } from "../types/costManagement.types";
+import { formatFinancialCompetenceSubtitle } from "../utils/financialCompetenceLabel.utils";
 
 const labels: Record<CostManagementHierarchyLevel, string> = {
   client: "Clientes",
@@ -20,6 +21,7 @@ interface HierarchyOrderEditorProps {
   value: CostManagementHierarchyLevel[];
   onChange: (next: CostManagementHierarchyLevel[]) => void;
   onGenerate: () => void;
+  referenceMonth: string;
   endContent?: ReactNode;
 }
 
@@ -46,11 +48,22 @@ export function HierarchyOrderEditor({
   value,
   onChange,
   onGenerate,
+  referenceMonth,
   endContent,
 }: HierarchyOrderEditorProps) {
+  const competenceLabel = formatFinancialCompetenceSubtitle(referenceMonth);
+
   return (
-    <section aria-label="Ordem de visualização" className="space-y-3">
-      <p className="text-sm text-default-600">Ordem de visualização</p>
+    <section aria-label="Ordem de visualização" className="mb-8 space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="m-0 text-sm text-default-600">Ordem de visualização</p>
+        <span
+          className="h-4 w-px shrink-0 bg-default-200"
+          role="separator"
+          aria-orientation="vertical"
+        />
+        <span className="text-sm font-normal text-default-600">{competenceLabel}</span>
+      </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <DragDropProvider
           onDragEnd={({ canceled, operation }) => {

@@ -1,10 +1,10 @@
-﻿"use client";
+"use client";
 
 import { Button } from "@heroui/react";
 import { DynamicDrawer } from "@/shared/components/DynamicDrawer";
 import { ClientesFilterDrawerBody } from "@/components/clientes-mock-hero/ClientesFilterDrawerBody";
 import type { FilterDrawerStatus } from "@/components/clientes-mock-hero/ClientesFilterDrawer";
-import { Funnel, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useState } from "react";
 import type { CostManagementQuery } from "../types/costManagement.types";
 import {
@@ -119,8 +119,7 @@ export function FinancialFilters({ value, onChange, onClear, className }: Financ
           radius="sm"
           variant={hasActiveFilters ? "solid" : "bordered"}
           color={hasActiveFilters ? "primary" : "default"}
-          className={hasActiveFilters ? "text-white" : "h-10 text-sm"}
-          startContent={<Funnel size={18} className={hasActiveFilters ? "text-white" : "text-gray-400"} />}
+          className={hasActiveFilters ? "h-10 text-sm text-white" : "h-10 text-sm"}
           onPress={openFilters}
         >
           {hasActiveFilters ? "Filtros ativos" : "Filtros"}

@@ -5,6 +5,7 @@ import {
   FinancialClientActionsCell,
   FinancialClientBillableCell,
   FinancialClientConsumptionCell,
+  FinancialClientInvoiceStatusCell,
   FinancialClientRevenueCell,
 } from "./FinancialClientTableCells";
 import { MonthlyCompositionTooltipContent } from "@/shared/components/MonthlyCompositionTooltipContent";
@@ -17,8 +18,10 @@ import {
   FinancialFranchiseNameCell,
   FinancialFranchiseProductCell,
   FinancialFranchiseProfitCenterCell,
+  FinancialFranchiseTipoCell,
   FinancialFranchiseValorCell,
   FinancialHierarchyMoneyCell,
+  FinancialHierarchyStatusCell,
   FinancialHierarchyTextCell,
   hierarchyCellSublineClass,
 } from "./financialHierarchyCells";
@@ -416,6 +419,7 @@ function clientLevelColumns(
       align: "start",
       headerClassName: "whitespace-nowrap",
       cellClassName: "text-left align-top whitespace-nowrap",
+      sortable: true,
       render: (_, row) => {
         const count = row.context?.productsCount ?? 0;
         const labels = row.context?.productsLabels ?? [];
@@ -442,11 +446,25 @@ function clientLevelColumns(
   ];
 }
 
+function hierarchyTableStatusColumn(
+  cellClassName: string,
+): ColumnConfig<FinancialTableRow> {
+  return {
+    id: "status",
+    label: "Status",
+    align: "start",
+    headerClassName: gfHierarchyHeaderClass("whitespace-nowrap w-[100px]"),
+    cellClassName,
+    render: (_, row) => <FinancialHierarchyStatusCell row={row} />,
+  };
+}
+
 function contractLevelColumns(
   referenceMonth: string,
   competenceRange: FinancialCompetenceRange,
 ): ColumnConfig<FinancialTableRow>[] {
   return [
+    hierarchyTableStatusColumn(mockHierarchyCellClass),
     {
       id: "name",
       label: "Contrato",
@@ -476,11 +494,24 @@ function contractLevelColumns(
   ];
 }
 
+function deductibleFranchiseConsumptionColumn(): ColumnConfig<FinancialTableRow> {
+  return {
+    id: "franchiseConsumption",
+    label: "Consumo total",
+    align: "start",
+    headerClassName: gfHierarchyHeaderClass(),
+    cellClassName: mockHierarchyCellClass,
+    sortable: true,
+    render: (_, row) => <FinancialFranchiseConsumptionCell row={row} />,
+  };
+}
+
 function deductibleLevelColumns(
   referenceMonth: string,
   competenceRange: FinancialCompetenceRange,
 ): ColumnConfig<FinancialTableRow>[] {
   return [
+    hierarchyTableStatusColumn(mockHierarchyCellClass),
     {
       id: "name",
       label: "Franquia",
@@ -488,6 +519,14 @@ function deductibleLevelColumns(
       headerClassName: gfHierarchyHeaderClass("min-w-[200px]"),
       cellClassName: mockHierarchyCellClass,
       render: (_, row) => <FinancialFranchiseNameCell row={row} />,
+    },
+    {
+      id: "franchiseType",
+      label: "Tipo",
+      align: "start",
+      headerClassName: gfHierarchyHeaderClass(),
+      cellClassName: mockHierarchyCellClass,
+      render: (_, row) => <FinancialFranchiseTipoCell row={row} />,
     },
     {
       id: "profitCenter",
@@ -508,7 +547,7 @@ function deductibleLevelColumns(
     ...ltvReferenceColumns(true, referenceMonth, competenceRange),
     {
       id: "franchiseValue",
-      label: "Valor",
+      label: "Contratado",
       align: "start",
       headerClassName: gfHierarchyHeaderClass(),
       cellClassName: mockHierarchyCellClass,
@@ -524,6 +563,7 @@ function deductibleLevelColumns(
       sortable: true,
       render: (_, row) => <FinancialFranchiseExcedenteCell context={row.context} />,
     },
+    deductibleFranchiseConsumptionColumn(),
   ];
 }
 
@@ -607,8 +647,8 @@ export function getFinancialColumns(
   if (level === "deductible") {
     return [
       ...deductibleLevelColumns(referenceMonth, competenceRange),
-      metric("Custo", "cost", "costVariationPercent", "currency", "unitCost"),
       metric("Receita", "revenue", "revenueVariationPercent", "currency", "unitRevenue"),
+      metric("Custo", "cost", "costVariationPercent", "currency", "unitCost"),
       metric(
         "Margem",
         "directMargin",
@@ -631,14 +671,6 @@ export function getFinancialColumns(
         "count",
       ),
       metric("Cache", "cacheConsultations", "cacheConsultationsVariationPercent", "count"),
-      {
-        id: "franchiseConsumption",
-        label: "Consumo",
-        align: "start",
-        headerClassName: gfHierarchyHeaderClass(),
-        cellClassName: mockHierarchyCellClass,
-        render: (_, row) => <FinancialFranchiseConsumptionCell row={row} />,
-      },
       deductibleDetailsColumn(),
     ];
   }
@@ -649,8 +681,23 @@ export function getFinancialColumns(
         ? contractLevelColumns(referenceMonth, competenceRange)
         : [defaultNameColumn(), ...ltvReferenceColumns(false, referenceMonth, competenceRange)];
 
+  const costMetricColumn = metric(
+    "Custo",
+    "cost",
+    "costVariationPercent",
+    "currency",
+    "unitCost",
+  );
+  const revenueMetricColumn = metric(
+    "Receita",
+    "revenue",
+    "revenueVariationPercent",
+    "currency",
+    "unitRevenue",
+  );
+
   const sharedMetricColumns: ColumnConfig<FinancialTableRow>[] = [
-    metric("Custo", "cost", "costVariationPercent", "currency", "unitCost"),
+    costMetricColumn,
     metric(
       "Margem direta",
       "directMargin",
@@ -685,6 +732,16 @@ export function getFinancialColumns(
       ),
   };
 
+  const clientInvoiceStatusColumn: ColumnConfig<FinancialTableRow> = {
+    id: "invoiceStatus",
+    label: "Status da fatura",
+    align: "start",
+    headerClassName: gfHierarchyHeaderClass(),
+    cellClassName: "text-left align-top whitespace-nowrap",
+    render: (_, row) =>
+      isManualInvoiceRow(row) ? null : <FinancialClientInvoiceStatusCell row={row} />,
+  };
+
   const clientBillableColumn: ColumnConfig<FinancialTableRow> = {
     id: "billableConsultations",
     label: "Consultas bilhetadas",
@@ -703,9 +760,10 @@ export function getFinancialColumns(
 
   const clientConsumptionColumn: ColumnConfig<FinancialTableRow> = {
     id: "clientConsumption",
-    label: "Consumo",
+    label: "Consumo total",
     align: "start",
     cellClassName: "text-left align-top whitespace-nowrap",
+    sortable: true,
     render: (_, row) =>
       isManualInvoiceRow(row) ? null : <FinancialClientConsumptionCell row={row} />,
   };
@@ -723,18 +781,19 @@ export function getFinancialColumns(
     level === "client"
       ? [
           ...leadingColumns,
-          sharedMetricColumns[0],
+          clientConsumptionColumn,
           clientRevenueColumn,
+          sharedMetricColumns[0],
+          clientInvoiceStatusColumn,
           ...sharedMetricColumns.slice(1, 3),
           clientBillableColumn,
           ...sharedMetricColumns.slice(3),
-          clientConsumptionColumn,
           clientActionsColumn,
         ]
       : [
           ...leadingColumns,
-          metric("Custo", "cost", "costVariationPercent", "currency", "unitCost"),
-          metric("Receita", "revenue", "revenueVariationPercent", "currency", "unitRevenue"),
+          revenueMetricColumn,
+          costMetricColumn,
           ...sharedMetricColumns.slice(1, 3),
           metric(
             "Consultas bilhetadas",
@@ -768,6 +827,7 @@ export function getProjectsManualColumns(): ColumnConfig<FinancialTableRow>[] {
       label: "Receita",
       align: "start",
       cellClassName: "text-left align-top",
+      sortable: true,
       render: (_, row) => formatCurrency(row.metrics.revenue ?? "0") ?? "—",
     },
     {

@@ -126,7 +126,13 @@ export function ClientConsumptionCell({ client }: { client: MockClient }) {
 }
 
 /** Chips de % consumo (sem o valor principal da coluna) — painel comercial e GF. */
-export function ClientConsumptionChipsBelow({ client }: { client: MockClient }) {
+export function ClientConsumptionChipsBelow({
+  client,
+  includeConsultasInRange = false,
+}: {
+  client: MockClient;
+  includeConsultasInRange?: boolean;
+}) {
   const franchises = getClientFranchiseConsumptions(client);
   const primary = franchises[0];
   const extraCount = franchises.length - 1;
@@ -139,7 +145,11 @@ export function ClientConsumptionChipsBelow({ client }: { client: MockClient }) 
           <span className="text-xs text-default-700">{primary.cons}%</span>
           <HealthChip health={primary.health} />
         </div>
-        <ConsumptionRangeLine usado={primary.usado} lim={primary.lim} />
+        <ConsumptionRangeLine
+          usado={primary.usado}
+          lim={primary.lim}
+          includeConsultas={includeConsultasInRange}
+        />
       </div>
       {extraCount > 0 ? (
         <ClientListOverflowChip
@@ -152,10 +162,19 @@ export function ClientConsumptionChipsBelow({ client }: { client: MockClient }) 
   );
 }
 
-function ConsumptionRangeLine({ usado, lim }: { usado: number; lim: number }) {
+function ConsumptionRangeLine({
+  usado,
+  lim,
+  includeConsultas = false,
+}: {
+  usado: number;
+  lim: number;
+  includeConsultas?: boolean;
+}) {
   return (
     <div className={`${clientHierarchyTableDescriptionClassName} tabular-nums`}>
       {usado.toLocaleString("pt-BR")} de {lim.toLocaleString("pt-BR")}
+      {includeConsultas ? " consultas" : ""}
     </div>
   );
 }

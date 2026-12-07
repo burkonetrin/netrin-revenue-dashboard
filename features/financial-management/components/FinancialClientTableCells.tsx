@@ -37,7 +37,7 @@ export function FinancialClientBillableCell({
 
 export function FinancialClientConsumptionCell({ row }: { row: FinancialTableRow }) {
   const mockClient = buildFinancialRowMockClient(row);
-  return <ClientConsumptionChipsBelow client={mockClient} />;
+  return <ClientConsumptionChipsBelow client={mockClient} includeConsultasInRange />;
 }
 
 export function FinancialClientRevenueCell({
@@ -49,12 +49,6 @@ export function FinancialClientRevenueCell({
   showVariations: boolean;
   referenceMonth: string;
 }) {
-  const mockClient = buildFinancialRowMockClient(row);
-  const statusKey = resolveClientListInvoiceStatus(
-    mockClient.id,
-    mockClient.faturaStatus,
-  );
-
   return (
     <div>
       <MetricValue
@@ -71,9 +65,18 @@ export function FinancialClientRevenueCell({
         workflowSplit={row.workflowSplit}
         workflowMetricKey="revenue"
       />
-      <ClientFaturaChipsBelow client={mockClient} statusKey={statusKey} />
     </div>
   );
+}
+
+export function FinancialClientInvoiceStatusCell({ row }: { row: FinancialTableRow }) {
+  const mockClient = buildFinancialRowMockClient(row);
+  const statusKey = resolveClientListInvoiceStatus(
+    mockClient.id,
+    mockClient.faturaStatus,
+  );
+
+  return <ClientFaturaChipsBelow client={mockClient} statusKey={statusKey} />;
 }
 
 const FINANCIAL_CLIENT_ROW_ACTIONS_OMIT = ["Ver pagamento excedente"] as const;

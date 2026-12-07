@@ -3,15 +3,18 @@ import { TableListFooter } from "@/shared/components/table/TableListFooter";
 import { Input, Spinner } from "@heroui/react";
 import { ChevronRight, Search } from "lucide-react";
 import type { ReactNode } from "react";
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import {
-  buildColumnPickerMeta,
-  buildFinancialColumnHeaderLabel,
+  consumePreservedFinancialTableScrollLeft,
+  preserveFinancialTableScrollLeft,
+  restoreFinancialTableScrollLeft,
+} from "../utils/financialTableScroll.utils";
+import {
   FINANCIAL_ACTIONS_COLUMN_ID,
   FINANCIAL_NAME_COLUMN_ID,
-  FinancialColumnVisibilityMenu,
-  useFinancialColumnVisibility,
 } from "./FinancialTableColumnVisibility";
+import { useFinancialTableColumnVisibility } from "./FinancialTableColumnVisibilityContext";
+import { resolveColumnConfigLevel } from "../utils/financialTableColumnGroups.utils";
 import { FINANCIAL_TABLE_SCROLL_ROOT_ATTR } from "./FinancialMetricsViewportFrame";
 import type {
   CostManagementBreadcrumb,
@@ -49,6 +52,7 @@ interface FinancialAnalyticsTableProps {
   onExpandedChange?: (key: string | number, expanded: boolean) => void;
   /** Tabelas aninhadas no acordeão usam o scroll horizontal do nível raiz. */
   inheritHorizontalScroll?: boolean;
+  accordionPanelDepth?: number;
 }
 
 export function FinancialAnalyticsTable({
@@ -71,7 +75,9 @@ export function FinancialAnalyticsTable({
   expandedContent,
   onExpandedChange,
   inheritHorizontalScroll = false,
+  accordionPanelDepth = 0,
 }: FinancialAnalyticsTableProps) {
+  const sectionRef = useRef<HTMLElement>(null);
   const rows = buildTableRows(result, !isProjectsManualList || result.rows.data.length > 0);
   const columns = isProjectsManualList
     ? getProjectsManualColumns()
@@ -96,17 +102,8 @@ export function FinancialAnalyticsTable({
     panelMode &&
     !result.isLastLevel &&
     rows.some((row) => isFinancialRowExpandable(row, result));
-  const pickerMeta = useMemo(() => buildColumnPickerMeta(columns), [columns]);
-  const { isColumnVisible, setColumnVisible, visibility } =
-    useFinancialColumnVisibility(pickerMeta);
-
-  const columnVisibilityMenu = (
-    <FinancialColumnVisibilityMenu
-      columns={pickerMeta}
-      visibility={visibility}
-      onColumnVisibleChange={setColumnVisible}
-    />
-  );
+  const columnConfigLevel = resolveColumnConfigLevel(result.level, isProjectsManualList);
+  const { isColumnVisible } = useFinancialTableColumnVisibility();
 
   const tableColumns = useMemo(() => {
     const mapped = columns.map((column) => {
@@ -129,27 +126,12 @@ export function FinancialAnalyticsTable({
         render: column.render,
       };
     });
-    const visible = mapped.filter((column) => isColumnVisible(String(column.id)));
-    if (expandable) {
-      return visible;
-    }
-    const cacheColumnIndex = visible.findIndex((column) => String(column.id) === "cacheConsultations");
-    let menuHeaderIndex =
-      cacheColumnIndex >= 0 ? cacheColumnIndex : visible.length - 1;
-    if (visible[menuHeaderIndex]?.id === FINANCIAL_ACTIONS_COLUMN_ID) {
-      menuHeaderIndex = Math.max(0, menuHeaderIndex - 1);
-    }
-    return visible.map((column, index) => ({
-      ...column,
-      label:
-        index === menuHeaderIndex
-          ? buildFinancialColumnHeaderLabel(column.label, columnVisibilityMenu)
-          : column.label,
-    }));
+    return mapped.filter((column) =>
+      isColumnVisible(columnConfigLevel, String(column.id)),
+    );
   }, [
-    columnVisibilityMenu,
+    columnConfigLevel,
     columns,
-    expandable,
     isColumnVisible,
     isProjectsManualList,
     result.level,
@@ -158,15 +140,36 @@ export function FinancialAnalyticsTable({
   ]);
 
   const activeSortDescriptor =
-    sortBy && isColumnVisible(sortBy)
+    sortBy && isColumnVisible(columnConfigLevel, sortBy)
       ? {
           column: sortBy,
           direction: sortDirection === "desc" ? ("descending" as const) : ("ascending" as const),
         }
       : undefined;
 
+  useLayoutEffect(() => {
+    const preserved = consumePreservedFinancialTableScrollLeft();
+    if (preserved == null) return;
+    restoreFinancialTableScrollLeft(sectionRef.current, preserved);
+    const frame = requestAnimationFrame(() => {
+      restoreFinancialTableScrollLeft(sectionRef.current, preserved);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [rows, sortBy, sortDirection, isLoading, result.level]);
+
+  const handleSortChange = (columnId: string, direction: "asc" | "desc") => {
+    preserveFinancialTableScrollLeft(sectionRef.current);
+    onSortChange(columnId, direction);
+  };
+
+  const showLoadingPlaceholder = panelMode && isLoading && rows.length === 0;
+
   return (
-    <section aria-label="Tabela analítica" className="financial-analytics-table">
+    <section
+      ref={sectionRef}
+      aria-label="Tabela analítica"
+      className="financial-analytics-table"
+    >
       <div className="mb-4 space-y-3">
         {!panelMode || rows.length === 0 ? (
           <nav
@@ -206,7 +209,7 @@ export function FinancialAnalyticsTable({
           />
         )}
       </div>
-      {panelMode && isLoading ? (
+      {showLoadingPlaceholder ? (
         <div className="flex h-14 items-center justify-center">
           <Spinner label="Carregando..." color="primary" />
         </div>
@@ -230,17 +233,7 @@ export function FinancialAnalyticsTable({
           isRowExpandable={(row) => isFinancialRowExpandable(row, result)}
           expandable={expandable}
           expandButtonLabel="nível"
-          expandColumnHeaderEndContent={
-            expandable ? (
-              <span
-                className="inline-flex"
-                onClick={(event) => event.stopPropagation()}
-                onKeyDown={(event) => event.stopPropagation()}
-              >
-                {columnVisibilityMenu}
-              </span>
-            ) : undefined
-          }
+          expandColumnHeaderEndContent={undefined}
           expandedRowKeys={
             expandable
               ? new Set(
@@ -257,13 +250,18 @@ export function FinancialAnalyticsTable({
           }
           expandedContentClassName={
             panelMode
-              ? "box-border min-w-0 border-l border-[#38BDF8] pb-3 pl-3 pr-3 pt-3"
+              ? `box-border min-w-0 border-l border-[#38BDF8] pb-3 pl-3 pt-3 ${
+                  accordionPanelDepth >= 1 ? "pr-0" : "pr-3"
+                }`
               : undefined
           }
           onExpandedChange={panelMode ? onExpandedChange : undefined}
           sortDescriptor={activeSortDescriptor}
           onSortChange={({ column, direction }) =>
-            onSortChange(String(column), direction === "descending" ? "desc" : "asc")
+            handleSortChange(
+              String(column),
+              direction === "descending" ? "desc" : "asc",
+            )
           }
           classNames={{
             wrapper: "min-w-max",

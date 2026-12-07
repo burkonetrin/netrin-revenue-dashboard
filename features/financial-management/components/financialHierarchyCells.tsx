@@ -2,7 +2,8 @@
 
 import { FaturadoWithBadge } from "@/components/clientes-mock-hero/FaturadoCell";
 import { FranchisePopover } from "@/components/clientes-mock-hero/FranchisePopover";
-import { HealthChip } from "@/components/clientes-mock-hero/MockChips";
+import { ClientStatusChip, HealthChip } from "@/components/clientes-mock-hero/MockChips";
+import { mockFranchiseTypeShortLabel } from "@/clientesDashboardMockFormat";
 import { FinancialMetricInfoTooltip } from "./FinancialMetricInfoTooltip";
 import {
   consumptionHealthFromPct,
@@ -72,6 +73,10 @@ export function FinancialHierarchyMoneyCell({ value }: { value?: number | null }
   return <span className="whitespace-nowrap">{fmt(value)}</span>;
 }
 
+export function FinancialHierarchyStatusCell({ row }: { row: FinancialTableRow }) {
+  return <ClientStatusChip ativo={row.context?.statusActive !== false} />;
+}
+
 export function FinancialFranchiseNameCell({ row }: { row: FinancialTableRow }) {
   const context = row.context;
   const title = hierarchyEntityShortLabel(row.entity.label);
@@ -87,8 +92,18 @@ export function FinancialFranchiseNameCell({ row }: { row: FinancialTableRow }) 
       {context?.vigencia ? (
         <span className={hierarchyCellSublineClass}>{context.vigencia}</span>
       ) : null}
+      {context?.renovacao ? (
+        <span className="mt-1 inline-block rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] text-zinc-600">
+          Com renovação
+        </span>
+      ) : null}
     </>
   );
+}
+
+export function FinancialFranchiseTipoCell({ row }: { row: FinancialTableRow }) {
+  const isTest = row.context?.franchiseIsTest === true;
+  return <span className="whitespace-nowrap">{mockFranchiseTypeShortLabel(isTest)}</span>;
 }
 
 export function FinancialFranchiseProfitCenterCell({ context }: { context?: CostManagementRowContext }) {
@@ -143,9 +158,9 @@ export function buildMockFranchiseForFinancialRow(
     total12v: 48_000,
     user: "Operador comercial",
     username: "comercial.netrin",
-    tipo: "Produção",
-    status: "Ativo",
-    renAuto: "Sim",
+    tipo: context?.franchiseIsTest ? "Teste" : "Produção",
+    status: context?.statusActive === false ? "Inativo" : "Ativo",
+    renAuto: context?.renovacao ? "Sim" : "Não",
     billingModelName: context?.billingModelName,
     billingFixedPrice: context?.billingFixedPrice,
     billingOveragePerQuery: context?.billingOveragePerQuery,
@@ -172,7 +187,7 @@ export function FinancialFranchiseConsumptionCell({ row }: { row: FinancialTable
         <HealthChip health={health} />
       </div>
       <div className={`${clientHierarchyTableDescriptionClassName} tabular-nums`}>
-        {usado.toLocaleString("pt-BR")} de {lim.toLocaleString("pt-BR")}
+        {usado.toLocaleString("pt-BR")} de {lim.toLocaleString("pt-BR")} consultas
       </div>
     </div>
   );
@@ -196,9 +211,9 @@ export function FinancialFranchiseValorCell({ row }: { row: FinancialTableRow })
           }
         />
       </div>
-      {context.consUsed != null && context.consLim != null ? (
+      {context.consLim != null ? (
         <span className={hierarchyCellSublineClass}>
-          {context.consUsed} de {fmtN(context.consLim)} consultas
+          {fmtN(context.consLim)} consultas
         </span>
       ) : null}
     </>

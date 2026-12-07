@@ -11,6 +11,7 @@ import {
 import { getWorkflowParentId } from "../services/workflowFranchiseMock";
 import { draftCompetenceRangeFromQuery } from "../utils/financialFilterDrawer.utils";
 import { FinancialAccordionLevel } from "./FinancialAccordionLevel";
+import { preserveFinancialTableScrollLeft } from "../utils/financialTableScroll.utils";
 
 export function FinancialAccordionTable({
   gateway,
@@ -95,6 +96,9 @@ export function FinancialAccordionTable({
           setRootSort({ sortBy, sortDirection: nextDirection });
           backgroundCheckBranch.current = null;
           onBackgroundCheckTemplateChange?.(undefined);
+          preserveFinancialTableScrollLeft(
+            document.querySelector(".financial-analytics-table"),
+          );
           controller.reset({ ...query, sortBy, sortDirection: nextDirection });
         } else {
           controller.setSort(key, sortBy, sortDirection);

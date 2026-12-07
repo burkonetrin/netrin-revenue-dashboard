@@ -40,12 +40,16 @@ function FranchiseDetailsBody({
   return (
     <div className="flex flex-col gap-4 text-left">
       <InfoBlock title="Usuários vinculados" value={franchiseUserLabel(franchise)} />
-      <InfoBlock
-        title="Tipo"
-        value={mockFranchiseTypeShortLabel(resolveMockFranchiseIsTest(franchise.tipo))}
-      />
-      <InfoBlock title="Status" value={franchise.status} />
-      <InfoBlock title="Renovação automática" value={franchise.renAuto} />
+      {noRenew ? null : (
+        <>
+          <InfoBlock
+            title="Tipo"
+            value={mockFranchiseTypeShortLabel(resolveMockFranchiseIsTest(franchise.tipo))}
+          />
+          <InfoBlock title="Status" value={franchise.status} />
+          <InfoBlock title="Renovação automática" value={franchise.renAuto} />
+        </>
+      )}
       <div>
         <p className={franchiseDetailsSectionTitleClass}>Fontes</p>
         <ul className="m-0 mt-2 list-none flex flex-col gap-2 p-0">

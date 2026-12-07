@@ -1,6 +1,7 @@
 "use client";
 
 import { Switch } from "@heroui/react";
+import { financialToolbarSwitchClassNames } from "../constants/financialToolbarSwitch";
 import { useState, type ReactNode } from "react";
 import type { CostManagementLevel, CostManagementRow } from "../types/costManagement.types";
 import { FinancialHierarchyKpiGrid } from "./FinancialHierarchyKpiGrid";
@@ -46,8 +47,9 @@ export function FinancialHierarchyExpandDetails({
       isSelected={showMetrics}
       onValueChange={setShowMetrics}
       classNames={{
+        ...financialToolbarSwitchClassNames,
         base: "shrink-0 self-start",
-        label: "text-sm text-default-500 whitespace-nowrap",
+        label: `${financialToolbarSwitchClassNames.label} whitespace-nowrap`,
       }}
     >
       Exibir métricas
@@ -68,11 +70,13 @@ export function FinancialHierarchyExpandDetails({
         </div>
       ) : null}
       {showMetricsPanel ? (
-        <FinancialHierarchyMetricsPanel
-          row={row}
-          parentLevel={parentLevel}
-          referenceMonth={referenceMonth}
-        />
+        <div className="mb-6">
+          <FinancialHierarchyMetricsPanel
+            row={row}
+            parentLevel={parentLevel}
+            referenceMonth={referenceMonth}
+          />
+        </div>
       ) : null}
       {childContent}
     </>

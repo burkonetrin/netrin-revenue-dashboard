@@ -12,7 +12,7 @@ import { PrimaryButton } from "@/design-system/ui";
 import { PageTitle } from "@/shared/components/PageTitle";
 import { FinancialIcon } from "@/shared/components/sidebar/icons";
 import { nucleusPrivatePageShellSpaceY6Class } from "@/shared/styles/prototypePageShell";
-import { Button, Switch } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import type { CostManagementGateway } from "../services/costManagement.gateway";
 import { prototypeCostManagementGateway } from "../services/costManagement.gateway";
@@ -31,10 +31,10 @@ export {
 } from "../utils/financialAccordion";
 import { FinancialAccordionTable } from "./FinancialAccordionTable";
 import { FinancialFilters } from "./FinancialFilters";
+import { FinancialTableConfigDrawer } from "./FinancialTableConfigDrawer";
+import { FinancialTableColumnVisibilityProvider } from "./FinancialTableColumnVisibilityContext";
 import { FinancialSummaryCards } from "./FinancialSummaryCards";
 import { HierarchyOrderEditor } from "./HierarchyOrderEditor";
-import { formatFinancialCompetenceSubtitle } from "../utils/financialCompetenceLabel.utils";
-
 export function buildDrillDownQuery(
   query: CostManagementQuery,
   level: CostManagementLevel,
@@ -151,40 +151,23 @@ export function FinancialManagementPage({
     }));
     setPendingHierarchy(nextHierarchy);
   };
-  const summaryToolbar = (
-  <>
-      <Switch
-        aria-label="Calcular com custo real"
-        size="sm"
-        isSelected={query.costType === "real"}
-        onValueChange={(isReal) => patchQuery({ costType: isReal ? "real" : "reference" })}
-        classNames={{ label: "text-sm text-default-500" }}
-      >
-        Calcular com custo real
-      </Switch>
-      <Switch
-        aria-label="Exibir inativos"
-        size="sm"
-        isSelected={query.showInactive === true}
-        onValueChange={(showInactive) => patchQuery({ showInactive })}
-        classNames={{ label: "text-sm text-default-500" }}
-      >
-        Exibir inativos
-      </Switch>
-  </>
-  );
-
   return (
+    <FinancialTableColumnVisibilityProvider>
     <div className={nucleusPrivatePageShellSpaceY6Class}>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 w-full text-left">
           <PageTitle icon={<FinancialIcon color="currentColor" />} label="Gestão Financeira" />
-          <p className="mt-4 text-left text-lg font-medium text-default-600">
-            {formatFinancialCompetenceSubtitle(query.referenceMonth)}
-          </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           <PrimaryButton onClick={() => setIsNewClientDrawerOpen(true)}>Novo cliente</PrimaryButton>
+          <FinancialFilters
+            className="shrink-0"
+            value={query}
+            onChange={patchQuery}
+            onClear={() =>
+              patchQuery({ profitCenterIds: [], tagIds: [], appliedDrawerFilters: undefined })
+            }
+          />
           <Button
             type="button"
             radius="sm"
@@ -195,21 +178,22 @@ export function FinancialManagementPage({
           >
             {faturarClientesLabel}
           </Button>
-          <FinancialFilters
+          <FinancialTableConfigDrawer
+            query={query}
+            onQueryChange={patchQuery}
             className="shrink-0"
-            value={query}
-            onChange={patchQuery}
-            onClear={() =>
-              patchQuery({ profitCenterIds: [], tagIds: [], appliedDrawerFilters: undefined })
-            }
           />
         </div>
       </div>
-      <FinancialSummaryCards summary={summary} headerEndContent={summaryToolbar} />
       <HierarchyOrderEditor
         value={pendingHierarchy}
         onChange={setPendingHierarchy}
         onGenerate={generate}
+        referenceMonth={query.referenceMonth}
+      />
+      <FinancialSummaryCards
+        summary={summary}
+        showTotals={query.showSummaryTotals === true}
       />
       {summaryError ? (
         <section
@@ -239,5 +223,6 @@ export function FinancialManagementPage({
         onOpenChange={setIsNewClientDrawerOpen}
       />
     </div>
+    </FinancialTableColumnVisibilityProvider>
   );
 }

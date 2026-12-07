@@ -18,6 +18,7 @@ import {
   workflowEntityLabel,
 } from "./workflowFranchiseMock";
 import { buildFinancialRowContext } from "../utils/financialRowContext.utils";
+import { financialTableSortNumericValue } from "../utils/financialTableSort.utils";
 
 const MOCK_MANUAL_INVOICE_REVENUE = "200.00";
 
@@ -475,11 +476,12 @@ function sortRows(rows: CostManagementRow[], query: CostManagementQuery) {
   if (!query.sortBy) return rows;
 
   const direction = query.sortDirection === "desc" ? -1 : 1;
-  return [...rows].sort(
-    (left, right) =>
-      direction * Number(left.metrics[query.sortBy as keyof CostManagementMetrics] ?? 0) -
-      direction * Number(right.metrics[query.sortBy as keyof CostManagementMetrics] ?? 0),
-  );
+  const sortBy = query.sortBy;
+  return [...rows].sort((left, right) => {
+    const leftValue = financialTableSortNumericValue(left, sortBy);
+    const rightValue = financialTableSortNumericValue(right, sortBy);
+    return direction * (leftValue - rightValue);
+  });
 }
 
 function sumTotals(rows: CostManagementRow[]): CostManagementMetrics {

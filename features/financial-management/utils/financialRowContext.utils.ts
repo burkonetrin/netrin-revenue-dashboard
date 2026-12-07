@@ -64,6 +64,7 @@ export function buildFinancialRowContext(
       return {
         ...base,
         ...kpis,
+        statusActive: index % 5 !== 4,
         productsLabels: ["Background Check", "IDV", "Workflow", "Consulta composta"].slice(
           0,
           (seed % 3) + 1,
@@ -91,6 +92,9 @@ export function buildFinancialRowContext(
     case "deductible":
       return {
         ...base,
+        statusActive: index % 4 !== 3,
+        renovacao: seed % 3 === 0,
+        franchiseIsTest: seed % 4 === 0,
         media: Math.round(28_000 + seed * 3_200),
         total12: Math.round(310_000 + seed * 38_000),
         mrr: 6_200 + seed * 420,

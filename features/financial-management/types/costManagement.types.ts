@@ -95,6 +95,7 @@ export interface CostManagementRowContext {
   consMes?: number;
   consMesVal?: number;
   totalPeriodo?: number;
+  franchiseIsTest?: boolean;
   faturadoReferenceSubline?: string;
   discountValue?: number;
   discountSaldoRemanescente?: number;
@@ -158,6 +159,7 @@ export interface CostManagementQuery {
   };
   search: string;
   costType?: "reference" | "real";
+  showSummaryTotals?: boolean;
   showInactive?: boolean;
   sortBy?: string;
   sortDirection?: "asc" | "desc";
@@ -175,6 +177,7 @@ export function createInitialCostManagementQuery(now = new Date()): CostManageme
     tagIds: [],
     search: "",
     costType: "reference",
+    showSummaryTotals: false,
     showInactive: false,
   };
 }
