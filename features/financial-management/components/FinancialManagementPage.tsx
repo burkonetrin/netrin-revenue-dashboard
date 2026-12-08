@@ -2,18 +2,31 @@
 
 import {
   BillingBillClientsConfirmModal,
+  BillingBulkCloseConfirmModal,
 } from "@/features/billing/components/BillingListConfirmModals";
 import { useBillingInvoiceStatusStore } from "@/features/billing/store/billing-invoice-status.store";
+import { useRefreshBillingConsumption } from "@/features/billing/hooks/useRefreshBillingConsumption";
+import { useBillingCsvExportStore } from "@/features/billing/store/billing-csv-export.store";
 import { getBillClientsBatchPreview } from "@/features/billing/utils/billing-bill-clients.utils";
+import { parseBillingCompetenceToYearMonth } from "@/features/billing/utils/billing-csv-export.utils";
+import { refreshBillingConsumptionWithFeedback } from "@/features/billing/utils/billing-refresh.utils";
 import { getCurrentMonth } from "@/features/billing/utils/billing-list.utils";
 import { formatBillingCompetence } from "@/features/billing/utils/billing.utils";
 import { NewClientDrawer } from "@/features/clients/components/NewClientDrawer";
+import { useClientListInvoiceStatusStore } from "@/features/clients/store/client-list-invoice-status.store";
 import { PrimaryButton } from "@/design-system/ui";
 import { PageTitle } from "@/shared/components/PageTitle";
 import { FinancialIcon } from "@/shared/components/sidebar/icons";
 import { nucleusPrivatePageShellSpaceY6Class } from "@/shared/styles/prototypePageShell";
-import { Button } from "@heroui/react";
-import { useEffect, useMemo, useState } from "react";
+import {
+  Button,
+  Dropdown,
+  DropdownItem,
+  DropdownMenu,
+  DropdownTrigger,
+} from "@heroui/react";
+import { MoreHorizontal } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CostManagementGateway } from "../services/costManagement.gateway";
 import { prototypeCostManagementGateway } from "../services/costManagement.gateway";
 import type {
@@ -31,7 +44,10 @@ export {
 } from "../utils/financialAccordion";
 import { FinancialAccordionTable } from "./FinancialAccordionTable";
 import { FinancialFilters } from "./FinancialFilters";
-import { FinancialTableConfigDrawer } from "./FinancialTableConfigDrawer";
+import {
+  FinancialTableConfigDrawer,
+  type FinancialTableConfigDrawerHandle,
+} from "./FinancialTableConfigDrawer";
 import { FinancialTableColumnVisibilityProvider } from "./FinancialTableColumnVisibilityContext";
 import { FinancialSummaryCards } from "./FinancialSummaryCards";
 import { HierarchyOrderEditor } from "./HierarchyOrderEditor";
@@ -75,6 +91,12 @@ export function FinancialManagementPage({
   const [summaryError, setSummaryError] = useState<Error | null>(null);
   const [isNewClientDrawerOpen, setIsNewClientDrawerOpen] = useState(false);
   const [isBillClientsModalOpen, setIsBillClientsModalOpen] = useState(false);
+  const tableConfigDrawerRef = useRef<FinancialTableConfigDrawerHandle>(null);
+  const [selectedClientIds, setSelectedClientIds] = useState<Set<string>>(() => new Set());
+  const [isBulkCloseModalOpen, setIsBulkCloseModalOpen] = useState(false);
+  const closeManyClients = useClientListInvoiceStatusStore((state) => state.closeMany);
+  const showClientInvoiceSelection = query.hierarchy[0] === "client";
+  const selectedClientInvoiceCount = selectedClientIds.size;
   const billingStatusRevision = useBillingInvoiceStatusStore((state) => state.byKey);
   const billClientsClosedInCompetence = useBillingInvoiceStatusStore(
     (state) => state.billClientsClosedInCompetence,
@@ -84,6 +106,14 @@ export function FinancialManagementPage({
     void billingStatusRevision;
     return getBillClientsBatchPreview(currentCompetence);
   }, [currentCompetence, billingStatusRevision]);
+  const refreshConsumption = useRefreshBillingConsumption();
+  const isExportingCsv = useBillingCsvExportStore((state) => state.isDownloading);
+  const downloadCsv = useBillingCsvExportStore((state) => state.downloadCsv);
+  const exportCompetence = useMemo(
+    () => query.referenceMonth.slice(0, 7),
+    [query.referenceMonth],
+  );
+  const isExportDisabled = !parseBillingCompetenceToYearMonth(exportCompetence);
   const billClientsModalDescription =
     billClientsPreview.openInvoiceCount > 0 ? (
       <p className="m-0">
@@ -151,6 +181,62 @@ export function FinancialManagementPage({
     }));
     setPendingHierarchy(nextHierarchy);
   };
+
+  useEffect(() => {
+    setSelectedClientIds(new Set());
+  }, [query.hierarchy[0], visualizationGeneration]);
+
+  const handleToggleClientInvoiceRow = useCallback((clientId: string, selected: boolean) => {
+    setSelectedClientIds((previous) => {
+      const next = new Set(previous);
+      if (selected) next.add(clientId);
+      else next.delete(clientId);
+      return next;
+    });
+  }, []);
+
+  const handleToggleAllEligibleClientInvoices = useCallback(
+    (clientIds: string[], selected: boolean) => {
+      setSelectedClientIds((previous) => {
+        const next = new Set(previous);
+        for (const clientId of clientIds) {
+          if (selected) next.add(clientId);
+          else next.delete(clientId);
+        }
+        return next;
+      });
+    },
+    [],
+  );
+
+  const handleRefreshConsumption = useCallback(() => {
+    void refreshBillingConsumptionWithFeedback({
+      isPending: refreshConsumption.isPending,
+      mutateAsync: () => refreshConsumption.mutateAsync(),
+      setPage: () => undefined,
+      refetch: async () => {
+        setVisualizationGeneration((current) => current + 1);
+      },
+    });
+  }, [refreshConsumption.isPending, refreshConsumption.mutateAsync]);
+
+  const clientInvoiceSelection = useMemo(
+    () =>
+      showClientInvoiceSelection
+        ? {
+            selectedClientIds,
+            onToggleRow: handleToggleClientInvoiceRow,
+            onToggleAllEligible: handleToggleAllEligibleClientInvoices,
+          }
+        : undefined,
+    [
+      handleToggleAllEligibleClientInvoices,
+      handleToggleClientInvoiceRow,
+      selectedClientIds,
+      showClientInvoiceSelection,
+    ],
+  );
+
   return (
     <FinancialTableColumnVisibilityProvider>
     <div className={nucleusPrivatePageShellSpaceY6Class}>
@@ -159,6 +245,14 @@ export function FinancialManagementPage({
           <PageTitle icon={<FinancialIcon color="currentColor" />} label="Gestão Financeira" />
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          {showClientInvoiceSelection && selectedClientInvoiceCount > 0 ? (
+            <PrimaryButton
+              className="shrink-0"
+              onClick={() => setIsBulkCloseModalOpen(true)}
+            >
+              Aprovar faturas selecionadas ({selectedClientInvoiceCount})
+            </PrimaryButton>
+          ) : null}
           <PrimaryButton onClick={() => setIsNewClientDrawerOpen(true)}>Novo cliente</PrimaryButton>
           <FinancialFilters
             className="shrink-0"
@@ -168,20 +262,67 @@ export function FinancialManagementPage({
               patchQuery({ profitCenterIds: [], tagIds: [], appliedDrawerFilters: undefined })
             }
           />
-          <Button
-            type="button"
-            radius="sm"
-            variant="bordered"
-            color="default"
-            className="h-10 text-sm"
-            onPress={() => setIsBillClientsModalOpen(true)}
-          >
-            {faturarClientesLabel}
-          </Button>
+          <Dropdown placement="bottom-end">
+            <DropdownTrigger>
+              <Button
+                isIconOnly
+                type="button"
+                radius="sm"
+                variant="bordered"
+                color="default"
+                className="h-10 min-w-10"
+                aria-label="Mais ações da gestão financeira"
+              >
+                <MoreHorizontal size={18} className="text-gray-400" />
+              </Button>
+            </DropdownTrigger>
+            <DropdownMenu
+              aria-label="Ações da gestão financeira"
+              onAction={(key) => {
+                if (key === "bill-clients") {
+                  setIsBillClientsModalOpen(true);
+                  return;
+                }
+                if (key === "configure-visualization") {
+                  tableConfigDrawerRef.current?.open();
+                  return;
+                }
+                if (key === "export-csv") {
+                  void downloadCsv(exportCompetence);
+                  return;
+                }
+                if (key === "refresh-consumption") {
+                  handleRefreshConsumption();
+                }
+              }}
+            >
+              <DropdownItem key="bill-clients" className="text-[13px]">
+                {faturarClientesLabel}
+              </DropdownItem>
+              <DropdownItem key="configure-visualization" className="text-[13px]">
+                Configurar visualização
+              </DropdownItem>
+              <DropdownItem
+                key="export-csv"
+                className="text-[13px]"
+                isDisabled={isExportDisabled && !isExportingCsv}
+              >
+                {isExportingCsv ? "Baixando..." : "Baixar CSV"}
+              </DropdownItem>
+              <DropdownItem
+                key="refresh-consumption"
+                className="text-[13px]"
+                isDisabled={refreshConsumption.isPending}
+              >
+                {refreshConsumption.isPending ? "Atualizando..." : "Atualizar consumo"}
+              </DropdownItem>
+            </DropdownMenu>
+          </Dropdown>
           <FinancialTableConfigDrawer
+            ref={tableConfigDrawerRef}
             query={query}
             onQueryChange={patchQuery}
-            className="shrink-0"
+            showTrigger={false}
           />
         </div>
       </div>
@@ -208,6 +349,17 @@ export function FinancialManagementPage({
         query={query}
         visualizationResetKey={accordionVisualizationKey}
         onBackgroundCheckTemplateChange={setSummaryTemplateContext}
+        clientInvoiceSelection={clientInvoiceSelection}
+      />
+      <BillingBulkCloseConfirmModal
+        isOpen={isBulkCloseModalOpen}
+        selectedCount={selectedClientInvoiceCount}
+        onClose={() => setIsBulkCloseModalOpen(false)}
+        onConfirm={() => {
+          closeManyClients(Array.from(selectedClientIds));
+          setSelectedClientIds(new Set());
+          setIsBulkCloseModalOpen(false);
+        }}
       />
       <BillingBillClientsConfirmModal
         isOpen={isBillClientsModalOpen}

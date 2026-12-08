@@ -1,6 +1,11 @@
 import { DynamicTable } from "@/shared/components/DynamicTable";
 import { TableListFooter } from "@/shared/components/table/TableListFooter";
-import { Input, Spinner } from "@heroui/react";
+import {
+  isClientListCloseEligible,
+  useClientListInvoiceStatusStore,
+} from "@/features/clients/store/client-list-invoice-status.store";
+import { resolveFinancialRowClientId } from "../utils/financialClientMock.utils";
+import { Checkbox, Input, Spinner } from "@heroui/react";
 import { ChevronRight, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLayoutEffect, useMemo, useRef } from "react";
@@ -21,13 +26,15 @@ import type {
   CostManagementLevelResult,
   CostManagementRow,
 } from "../types/costManagement.types";
-import { isFinancialRowExpandable } from "../utils/financialAccordion";
+import { isFinancialRowExpandable, isManualInvoiceRow } from "../utils/financialAccordion";
 import {
   buildTableRows,
   financialLevelLabels,
+  FINANCIAL_CLIENT_INVOICE_SELECT_COLUMN_ID,
   getFinancialColumns,
   getProjectsManualColumns,
   isDrillableRow,
+  type FinancialClientInvoiceSelectionConfig,
   type FinancialTableRow,
 } from "./financialAnalyticsTable.helpers";
 
@@ -53,6 +60,7 @@ interface FinancialAnalyticsTableProps {
   /** Tabelas aninhadas no acordeão usam o scroll horizontal do nível raiz. */
   inheritHorizontalScroll?: boolean;
   accordionPanelDepth?: number;
+  clientInvoiceSelection?: FinancialClientInvoiceSelectionConfig;
 }
 
 export function FinancialAnalyticsTable({
@@ -76,12 +84,24 @@ export function FinancialAnalyticsTable({
   onExpandedChange,
   inheritHorizontalScroll = false,
   accordionPanelDepth = 0,
+  clientInvoiceSelection,
 }: FinancialAnalyticsTableProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const rows = buildTableRows(result, !isProjectsManualList || result.rows.data.length > 0);
+  const clientInvoiceStatusRevision = useClientListInvoiceStatusStore(
+    (state) => state.revision,
+  );
+  const activeClientInvoiceSelection =
+    clientInvoiceSelection && result.level === "client" ? clientInvoiceSelection : undefined;
   const columns = isProjectsManualList
     ? getProjectsManualColumns()
-    : getFinancialColumns(result.level, showVariations, referenceMonth, competenceRange).map(
+    : getFinancialColumns(
+        result.level,
+        showVariations,
+        referenceMonth,
+        competenceRange,
+        activeClientInvoiceSelection,
+      ).map(
         (column) =>
           panelMode
             ? {
@@ -105,6 +125,25 @@ export function FinancialAnalyticsTable({
   const columnConfigLevel = resolveColumnConfigLevel(result.level, isProjectsManualList);
   const { isColumnVisible } = useFinancialTableColumnVisibility();
 
+  const eligibleClientIds = useMemo(() => {
+    if (!activeClientInvoiceSelection) return [];
+    return rows
+      .filter((row) => !row.isTotal && !isManualInvoiceRow(row))
+      .map((row) => resolveFinancialRowClientId(row))
+      .filter((clientId) => isClientListCloseEligible(clientId));
+  }, [activeClientInvoiceSelection, clientInvoiceStatusRevision, rows]);
+
+  const selectionHeaderChecked =
+    eligibleClientIds.length > 0 &&
+    eligibleClientIds.every((clientId) =>
+      activeClientInvoiceSelection?.selectedClientIds.has(clientId),
+    );
+  const selectionHeaderIndeterminate =
+    !selectionHeaderChecked &&
+    eligibleClientIds.some((clientId) =>
+      activeClientInvoiceSelection?.selectedClientIds.has(clientId),
+    );
+
   const tableColumns = useMemo(() => {
     const mapped = columns.map((column) => {
       const resultCountLabel = ` (${result.rows.pagination.totalRecords} resultados)`;
@@ -114,7 +153,7 @@ export function FinancialAnalyticsTable({
           ? "Faturas manuais"
           : `${financialLevelLabels[result.level]}${resultCountLabel}`;
       }
-      return {
+      const nextColumn = {
         ...column,
         ...(panelHeaderLabel ? { label: panelHeaderLabel } : {}),
         headerClassName:
@@ -125,18 +164,44 @@ export function FinancialAnalyticsTable({
               : `${column.headerClassName ?? ""} text-left`,
         render: column.render,
       };
+      if (
+        column.id === FINANCIAL_CLIENT_INVOICE_SELECT_COLUMN_ID &&
+        activeClientInvoiceSelection
+      ) {
+        return {
+          ...nextColumn,
+          label: (
+            <Checkbox
+              radius="sm"
+              isSelected={selectionHeaderChecked}
+              isIndeterminate={selectionHeaderIndeterminate}
+              isDisabled={eligibleClientIds.length === 0}
+              onValueChange={(selected) => {
+                activeClientInvoiceSelection?.onToggleAllEligible(eligibleClientIds, selected);
+              }}
+              aria-label="Selecionar todas as faturas elegíveis"
+            />
+          ),
+        };
+      }
+      return nextColumn;
     });
     return mapped.filter((column) =>
+      column.id === FINANCIAL_CLIENT_INVOICE_SELECT_COLUMN_ID ||
       isColumnVisible(columnConfigLevel, String(column.id)),
     );
   }, [
+    activeClientInvoiceSelection,
     columnConfigLevel,
     columns,
+    eligibleClientIds,
     isColumnVisible,
     isProjectsManualList,
     result.level,
     result.rows.pagination.totalRecords,
     rows.length,
+    selectionHeaderChecked,
+    selectionHeaderIndeterminate,
   ]);
 
   const activeSortDescriptor =

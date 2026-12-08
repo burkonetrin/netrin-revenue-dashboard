@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useFinancialAccordion } from "../hooks/useFinancialAccordion";
 import type { CostManagementGateway } from "../services/costManagement.gateway";
 import type { CostManagementLevel, CostManagementQuery } from "../types/costManagement.types";
+import type { FinancialClientInvoiceSelectionConfig } from "./financialAnalyticsTable.helpers";
 import {
   buildAccordionChildQuery,
   isManualInvoiceRow,
@@ -18,6 +19,7 @@ export function FinancialAccordionTable({
   query,
   visualizationResetKey,
   onBackgroundCheckTemplateChange,
+  clientInvoiceSelection,
 }: {
   gateway: CostManagementGateway;
   query: CostManagementQuery;
@@ -25,6 +27,7 @@ export function FinancialAccordionTable({
   onBackgroundCheckTemplateChange?: (
     context: Pick<CostManagementQuery, "selected" | "backgroundCheckTemplateId"> | undefined,
   ) => void;
+  clientInvoiceSelection?: FinancialClientInvoiceSelectionConfig;
 }) {
   const controller = useFinancialAccordion(gateway, query, visualizationResetKey);
   const root = controller.state.panels.root;
@@ -190,6 +193,7 @@ export function FinancialAccordionTable({
         const parentKey = key.split("/").slice(0, -1).join("/") || "root";
         controller.openPanel(key, parentKey, childQuery, true);
       }}
+      clientInvoiceSelection={clientInvoiceSelection}
     />
   );
 }

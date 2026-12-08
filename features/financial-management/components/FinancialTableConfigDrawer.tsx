@@ -4,7 +4,14 @@ import { FieldCheckbox } from "@/design-system/ui";
 import { DynamicDrawer } from "@/shared/components/DynamicDrawer";
 import { defaultCheckboxClassNames } from "@/shared/styles/inputClassNames";
 import { Button, Radio, RadioGroup } from "@heroui/react";
-import { Fragment, useMemo, useState } from "react";
+import {
+  forwardRef,
+  Fragment,
+  useCallback,
+  useImperativeHandle,
+  useMemo,
+  useState,
+} from "react";
 import type { CostManagementHierarchyLevel, CostManagementQuery } from "../types/costManagement.types";
 import {
   buildFinancialTableColumnSections,
@@ -13,10 +20,15 @@ import {
 import { draftCompetenceRangeFromQuery } from "../utils/financialFilterDrawer.utils";
 import { useFinancialTableColumnVisibility } from "./FinancialTableColumnVisibilityContext";
 
+export type FinancialTableConfigDrawerHandle = {
+  open: () => void;
+};
+
 interface FinancialTableConfigDrawerProps {
   query: CostManagementQuery;
   onQueryChange: (patch: Partial<CostManagementQuery>) => void;
   className?: string;
+  showTrigger?: boolean;
 }
 
 interface DraftVisualizationPreferences {
@@ -31,11 +43,13 @@ function VisualizationDrawerSubtitle({ children }: { children: string }) {
   );
 }
 
-export function FinancialTableConfigDrawer({
-  query,
-  onQueryChange,
-  className,
-}: FinancialTableConfigDrawerProps) {
+export const FinancialTableConfigDrawer = forwardRef<
+  FinancialTableConfigDrawerHandle,
+  FinancialTableConfigDrawerProps
+>(function FinancialTableConfigDrawer(
+  { query, onQueryChange, className, showTrigger = true },
+  ref,
+) {
   const [isOpen, setIsOpen] = useState(false);
   const [draftVisibility, setDraftVisibility] = useState<Record<string, boolean>>({});
   const [draftPreferences, setDraftPreferences] = useState<DraftVisualizationPreferences>({
@@ -60,7 +74,7 @@ export function FinancialTableConfigDrawer({
     [competenceRange, query.hierarchy, query.referenceMonth],
   );
 
-  const openDrawer = () => {
+  const openDrawer = useCallback(() => {
     setDraftVisibility({ ...visibility });
     setDraftPreferences({
       showSummaryTotals: query.showSummaryTotals === true,
@@ -68,7 +82,14 @@ export function FinancialTableConfigDrawer({
       showInactive: query.showInactive === true,
     });
     setIsOpen(true);
-  };
+  }, [
+    query.costType,
+    query.showInactive,
+    query.showSummaryTotals,
+    visibility,
+  ]);
+
+  useImperativeHandle(ref, () => ({ open: openDrawer }), [openDrawer]);
 
   const setDraftColumnVisible = (
     level: CostManagementHierarchyLevel,
@@ -115,16 +136,18 @@ export function FinancialTableConfigDrawer({
 
   return (
     <section aria-label="Configuração de visualização" className={className ?? "inline-flex shrink-0"}>
-      <Button
-        type="button"
-        radius="sm"
-        variant="bordered"
-        color="default"
-        className="h-10 text-sm"
-        onPress={openDrawer}
-      >
-        Configurar visualização
-      </Button>
+      {showTrigger ? (
+        <Button
+          type="button"
+          radius="sm"
+          variant="bordered"
+          color="default"
+          className="h-10 text-sm"
+          onPress={openDrawer}
+        >
+          Configurar visualização
+        </Button>
+      ) : null}
 
       <DynamicDrawer
         title="Configurar visualização"
@@ -273,7 +296,7 @@ export function FinancialTableConfigDrawer({
       />
     </section>
   );
-}
+});
 
 function DrawerSectionDivider() {
   return (

@@ -66,3 +66,7 @@ export function buildFinancialRowMockClient(row: FinancialTableRow): MockClient 
   });
   return syntheticClient;
 }
+
+export function resolveFinancialRowClientId(row: FinancialTableRow): string {
+  return buildFinancialRowMockClient(row).id;
+}

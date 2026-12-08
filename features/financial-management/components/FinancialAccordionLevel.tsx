@@ -12,6 +12,7 @@ import {
   isManualInvoiceRow,
 } from "../utils/financialAccordion";
 import { FinancialAnalyticsTable } from "./FinancialAnalyticsTable";
+import type { FinancialClientInvoiceSelectionConfig } from "./financialAnalyticsTable.helpers";
 import { FinancialHierarchyExpandDetails } from "./FinancialHierarchyExpandDetails";
 
 const levelLabels: Record<CostManagementLevel, string> = {
@@ -46,6 +47,7 @@ interface FinancialAccordionLevelProps {
   onRetry: (key: string) => void;
   referenceMonth: string;
   competenceRange: { from: string; to: string };
+  clientInvoiceSelection?: FinancialClientInvoiceSelectionConfig;
 }
 
 function accordionPanelDepth(panelKey: string): number {
@@ -81,6 +83,7 @@ export function FinancialAccordionLevel({
   onRetry,
   referenceMonth,
   competenceRange,
+  clientInvoiceSelection,
 }: FinancialAccordionLevelProps) {
   const [sort, setSort] = useState({ sortBy, sortDirection });
   useEffect(() => setSort({ sortBy, sortDirection }), [sortBy, sortDirection]);
@@ -154,6 +157,7 @@ export function FinancialAccordionLevel({
             onRetry={onRetry}
             referenceMonth={referenceMonth}
             competenceRange={competenceRange}
+            clientInvoiceSelection={clientInvoiceSelection}
           />
         ) : null}
       </div>
@@ -207,6 +211,9 @@ export function FinancialAccordionLevel({
           />
         )}
         onBreadcrumbClick={() => undefined}
+        clientInvoiceSelection={
+          panelKey === "root" ? clientInvoiceSelection : undefined
+        }
       />
     </div>
   );

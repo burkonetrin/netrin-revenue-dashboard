@@ -25,6 +25,9 @@ import {
   FinancialHierarchyTextCell,
   hierarchyCellSublineClass,
 } from "./financialHierarchyCells";
+import { isClientListCloseEligible } from "@/features/clients/store/client-list-invoice-status.store";
+import { resolveFinancialRowClientId } from "../utils/financialClientMock.utils";
+import { Checkbox } from "@heroui/react";
 import type { ReactNode } from "react";
 import { formatCurrency4 } from "@/shared/utils/currency";
 import { TrendingDown, TrendingUp } from "lucide-react";
@@ -60,6 +63,14 @@ export const financialLevelLabels: Record<CostManagementLevel, string> = {
 };
 
 export type FinancialTableRow = CostManagementRow & { isTotal?: boolean };
+
+export const FINANCIAL_CLIENT_INVOICE_SELECT_COLUMN_ID = "__client_invoice_select__";
+
+export type FinancialClientInvoiceSelectionConfig = {
+  selectedClientIds: Set<string>;
+  onToggleRow: (clientId: string, selected: boolean) => void;
+  onToggleAllEligible: (clientIds: string[], selected: boolean) => void;
+};
 
 export function buildTableRows(
   result: CostManagementLevelResult,
@@ -549,11 +560,39 @@ function motionlessNameColumn({
   );
 }
 
+function clientInvoiceSelectionColumn(
+  selection: FinancialClientInvoiceSelectionConfig,
+): ColumnConfig<FinancialTableRow> {
+  return {
+    id: FINANCIAL_CLIENT_INVOICE_SELECT_COLUMN_ID,
+    label: "",
+    width: 48,
+    headerClassName: gfHierarchyHeaderClass("w-12"),
+    cellClassName: "text-left align-top",
+    render: (_, row) => {
+      if (row.isTotal || isManualInvoiceRow(row)) return null;
+      const clientId = resolveFinancialRowClientId(row);
+      const closeEligible = isClientListCloseEligible(clientId);
+      return (
+        <Checkbox
+          radius="sm"
+          isSelected={selection.selectedClientIds.has(clientId)}
+          isDisabled={!closeEligible}
+          onValueChange={(checked) => selection.onToggleRow(clientId, checked)}
+          aria-label={`Selecionar ${row.entity.label}`}
+          onClick={(event) => event.stopPropagation()}
+        />
+      );
+    },
+  };
+}
+
 export function getFinancialColumns(
   level: CostManagementLevel,
   showVariations: boolean,
   referenceMonth: string,
   competenceRange: FinancialCompetenceRange,
+  clientInvoiceSelection?: FinancialClientInvoiceSelectionConfig,
 ): ColumnConfig<FinancialTableRow>[] {
   const showWorkflowSplitInMetrics =
     level !== "deductible" && level !== "workflow_child_deductible";
@@ -728,7 +767,7 @@ export function getFinancialColumns(
     render: (_, row) => <FinancialClientActionsCell row={row} />,
   };
 
-  const columns: ColumnConfig<FinancialTableRow>[] =
+  const clientColumns: ColumnConfig<FinancialTableRow>[] =
     level === "client"
       ? [
           ...leadingColumns,
@@ -741,6 +780,13 @@ export function getFinancialColumns(
           ...sharedMetricColumns.slice(3),
           clientActionsColumn,
         ]
+      : [];
+
+  const columns: ColumnConfig<FinancialTableRow>[] =
+    level === "client"
+      ? clientInvoiceSelection
+        ? [clientInvoiceSelectionColumn(clientInvoiceSelection), ...clientColumns]
+        : clientColumns
       : [
           ...leadingColumns,
           revenueMetricColumn,
