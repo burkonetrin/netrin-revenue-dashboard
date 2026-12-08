@@ -1,7 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useMemo } from "react";
 import {
+  summarizeProductNumbersMonth,
   type ProductNumbersRow,
   type ProductNumbersSegmentTone,
 } from "../../clientesDashboardMockData";
@@ -53,17 +55,30 @@ function SummaryMetricCard({
 }
 
 /** Totalizadores mensais alinhados à legenda do gráfico diário (total + segmentos). */
-export function ProductNumbersRowMonthSummary({ row }: { row: ProductNumbersRow }) {
+export function ProductNumbersRowMonthSummary({
+  row,
+  year,
+  month,
+}: {
+  row: ProductNumbersRow;
+  year: number;
+  month: number;
+}) {
+  const monthTotals = useMemo(
+    () => summarizeProductNumbersMonth(row, year, month),
+    [row, year, month],
+  );
+
   return (
     <div
       className={`flex items-stretch w-full ${ROW_MIN_HEIGHT_CLASS} ${HORIZONTAL_GAP}`}
     >
       <SummaryMetricCard
         label={row.totalLabel}
-        value={fmtN(row.total)}
+        value={fmtN(monthTotals.total)}
         growthPct={row.growthPct}
       />
-      {row.segments.map((segment) => {
+      {monthTotals.segments.map((segment) => {
         const prev = 100;
         const cur = prev * (1 + segment.growthPct / 100);
 

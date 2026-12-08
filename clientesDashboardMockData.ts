@@ -285,6 +285,36 @@ export function buildProductNumbersDailySeries(
   });
 }
 
+/** Totais do mês para os cards de métricas (soma da série diária). */
+export function summarizeProductNumbersMonth(
+  row: ProductNumbersRow,
+  year: number,
+  month: number,
+): Pick<ProductNumbersRow, "total" | "segments"> {
+  const points = buildProductNumbersDailySeries(row, year, month);
+  const segmentTotals: Record<string, number> = {};
+  for (const segment of row.segments) {
+    segmentTotals[segment.label] = 0;
+  }
+  for (const point of points) {
+    for (const segment of row.segments) {
+      segmentTotals[segment.label] += point.values[segment.label] ?? 0;
+    }
+  }
+  const total = row.segments.reduce(
+    (sum, segment) => sum + (segmentTotals[segment.label] ?? 0),
+    0,
+  );
+  return {
+    total,
+    segments: row.segments.map((segment) => {
+      const value = segmentTotals[segment.label] ?? 0;
+      const sharePct = total > 0 ? Math.round((value / total) * 100) : 0;
+      return { ...segment, value, sharePct };
+    }),
+  };
+}
+
 export interface CohortRow {
   label: string;
   n: number;

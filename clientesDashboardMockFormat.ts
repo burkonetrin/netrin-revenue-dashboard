@@ -77,6 +77,25 @@ export function parseCompetenceMonthYear(label: string): {
   return { year, month };
 }
 
+/** Rótulo curto do mês nas métricas (`Nov/26`). */
+export function formatMetricsMonthShort(year: number, month: number): string {
+  const raw = new Intl.DateTimeFormat("pt-BR", { month: "short" }).format(
+    new Date(year, month - 1, 1),
+  );
+  const monthLabel = raw.replace(/\./g, "").trim();
+  const capitalized = monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1);
+  return `${capitalized}/${String(year).slice(-2)}`;
+}
+
+export function shiftCalendarMonth(
+  year: number,
+  month: number,
+  deltaMonths: number,
+): { year: number; month: number } {
+  const date = new Date(year, month - 1 + deltaMonths, 1);
+  return { year: date.getFullYear(), month: date.getMonth() + 1 };
+}
+
 export function formatMetricVal(key: string, v: number): string {
   if (key === "cl" || key === "ct" || key === "fr") return fmtN(v);
   if (key === "proj") return fmt(v);
